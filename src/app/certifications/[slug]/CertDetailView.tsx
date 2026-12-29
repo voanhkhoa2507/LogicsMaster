@@ -65,18 +65,18 @@ export function CertDetailView({ slug }: { slug: string }) {
           <ArrowLeft className="h-3.5 w-3.5" /> Quay lại Certification Center
         </Link>
 
-        <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-[#0e3f52] p-6 text-white flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <div className="space-y-2 max-w-3xl">
-            <span className="font-mono text-xs font-bold px-2.5 py-0.5 rounded bg-teal-500/25 text-teal-200 border border-teal-400/30">
+        <div className="page-header-editorial flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+          <div className="space-y-1.5 max-w-3xl">
+            <span className="font-mono text-[10px] font-bold px-2 py-0.5 rounded bg-[#0a1628] text-petrol-300">
               {cert.code} · {modules.length} Modules
             </span>
-            <h1 className="text-2xl font-extrabold">{cert.titleVi}</h1>
-            <p className="text-xs text-teal-200">{cert.issuer}</p>
-            <p className="text-sm text-slate-200 leading-relaxed">{cert.examFormatVi}</p>
+            <h1 className="text-2xl font-extrabold text-navy-900 dark:text-white">{cert.titleVi}</h1>
+            <p className="text-xs font-semibold text-petrol-700 dark:text-petrol-300">{cert.issuer}</p>
+            <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">{cert.examFormatVi}</p>
           </div>
-          <div className="rounded-xl bg-white/10 border border-white/15 p-4 text-center min-w-[200px]">
-            <div className="text-[11px] uppercase tracking-wider text-teal-200">Mức độ sẵn sàng</div>
-            <div className="font-mono text-3xl font-extrabold mt-1">{readinessPct}%</div>
+          <div className="panel-inset p-4 text-center min-w-[200px]">
+            <div className="font-mono text-[10px] uppercase tracking-wider text-slate-500">Mức độ sẵn sàng</div>
+            <div className="kpi-tabular text-3xl font-extrabold text-petrol-700 dark:text-petrol-300 mt-1">{readinessPct}%</div>
             {cert.relatedExamSlug && (
               <Link href={`/exams/${cert.relatedExamSlug}`} className="btn-primary w-full py-2 text-xs mt-3">
                 <ClipboardCheck className="h-4 w-4" /> Thi thử ngay

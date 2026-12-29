@@ -14,12 +14,14 @@ export default function CertificationsPage() {
   return (
     <AppShell user={navUser} pageTitle="Trung tâm Chứng chỉ Quốc tế (FIATA · IATA · ASCM · CILT · ICC)">
       <div className="space-y-6">
-        <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-[#0e3f52] p-6 text-white">
-          <span className="badge bg-amber-400/20 text-amber-200 border border-amber-400/30 mb-2">
-            Certification Prep Center
+        <div className="page-header-editorial">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-petrol-600">
+            International Certification Prep Board
           </span>
-          <h1 className="text-2xl font-extrabold">Trung tâm Chứng chỉ Nghề nghiệp Quốc tế</h1>
-          <p className="text-sm text-slate-300 mt-1 max-w-3xl">
+          <h1 className="text-2xl font-extrabold text-navy-900 dark:text-white mt-0.5">
+            Trung tâm Chứng chỉ Nghề nghiệp Quốc tế
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-3xl">
             Trọng tâm là <strong>FIATA Diploma in Freight Forwarding (15 modules)</strong> &amp; <strong>FIATA Higher Diploma in SCM (8 modules)</strong>, mở rộng sang IATA Cargo, ASCM (CSCP, CPIM, CLTD), CILT và ICC Incoterms® 2020.
           </p>
         </div>

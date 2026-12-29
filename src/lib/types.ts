@@ -156,3 +156,30 @@ export interface CmsExamOverride {
   maxAttempts?: number;
   isPublished?: boolean;
 }
+
+export interface SimulationSessionItem {
+  id: string;
+  userId: string;
+  scenarioId: string;
+  scenarioType: 'LAB' | 'CASE';
+  currentNodeId: string;
+  completedNodeIds: string[];
+  activeIncidentId: string | null;
+  activeBranchTag: string | null;
+  resolvedDecisions: Record<string, string>;
+  metricsJson: string;
+  eventLogJson: string;
+  capstoneStateJson?: string | null;
+  updatedAt: string;
+}
+
+export interface Competency8D {
+  knowledge: number;
+  documentation: number;
+  calculation: number;
+  operations: number;
+  communication: number;
+  decisionMaking: number;
+  riskManagement: number;
+  supplyChainThinking: number;
+}

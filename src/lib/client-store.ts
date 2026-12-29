@@ -56,6 +56,7 @@ import type {
   CommunityPostItem,
   CommunityCommentItem,
   CmsExamOverride,
+  SimulationSessionItem,
   UserRole,
 } from './types';
 
@@ -98,6 +99,7 @@ export interface UserDataBundle {
   labSubmissions: LabSubmissionItem[];
   caseAttempts: CaseAttemptItem[];
   examAttempts: ExamAttemptItem[];
+  simulationSessions: SimulationSessionItem[];
 }
 
 export interface CmsBundle {
@@ -272,6 +274,7 @@ export async function loadUserDataBundle(uid: string, email: string, displayName
     labSubmissions,
     caseAttempts,
     examAttempts,
+    simulationSessions,
   ] = await Promise.all([
     fetchByUser<UserBadge>('userBadges'),
     fetchByUser<LessonProgressItem>('lessonProgress'),
@@ -281,12 +284,14 @@ export async function loadUserDataBundle(uid: string, email: string, displayName
     fetchByUser<LabSubmissionItem>('labSubmissions'),
     fetchByUser<CaseAttemptItem>('caseAttempts'),
     fetchByUser<ExamAttemptItem>('examAttempts'),
+    fetchByUser<SimulationSessionItem>('simulationSessions'),
   ]);
 
   labSubmissions.sort((a, b) => toIso(b.submittedAt).localeCompare(toIso(a.submittedAt)));
   caseAttempts.sort((a, b) => toIso(b.submittedAt).localeCompare(toIso(a.submittedAt)));
   examAttempts.sort((a, b) => toIso(b.startedAt).localeCompare(toIso(a.startedAt)));
   badges.sort((a, b) => toIso(b.earnedAt).localeCompare(toIso(a.earnedAt)));
+  simulationSessions.sort((a, b) => toIso(b.updatedAt).localeCompare(toIso(a.updatedAt)));
 
   return {
     profile,
@@ -298,6 +303,7 @@ export async function loadUserDataBundle(uid: string, email: string, displayName
     labSubmissions,
     caseAttempts,
     examAttempts,
+    simulationSessions,
   };
 }
 
@@ -1144,6 +1150,39 @@ export function downloadAdminLearnersCsv(
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+// ====================== SIMULATION SESSIONS PERSISTENCE ======================
+
+export async function saveSimulationSession(
+  uid: string | null,
+  session: SimulationSessionItem
+): Promise<void> {
+  // Always persist instantaneously to localStorage for offline/guest resilience
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(`lm_sim_${session.scenarioId}`, JSON.stringify(session));
+    } catch {
+      // ignore quota errors
+    }
+  }
+  if (!uid) return;
+  const db = getClientDb();
+  await setDoc(doc(db, 'simulationSessions', session.id), {
+    ...session,
+    userId: uid,
+    updatedAt: new Date().toISOString(),
+  });
+}
+
+export function readLocalSimulationSession(scenarioId: string): SimulationSessionItem | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(`lm_sim_${scenarioId}`);
+    return raw ? (JSON.parse(raw) as SimulationSessionItem) : null;
+  } catch {
+    return null;
+  }
 }
 
 export { STATIC_COURSES, STATIC_EXAMS, STATIC_LESSONS, STATIC_QUESTIONS };

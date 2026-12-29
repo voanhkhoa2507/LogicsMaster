@@ -33,6 +33,44 @@ const QUICK_PROMPTS = [
   'Công thức EOQ, Safety Stock và Reorder Point?',
 ];
 
+function renderFormattedText(text: string): React.ReactNode {
+  const lines = text.split('\n');
+  const renderInline = (line: string) => {
+    const parts = line.split(/(\*\*[^*]+\*\*|`[^`]+`|\*[^*]+\*)/g);
+    return parts.map((p, i) => {
+      if (p.startsWith('**') && p.endsWith('**')) {
+        return <strong key={i} className="font-bold text-navy-900 dark:text-white">{p.slice(2, -2)}</strong>;
+      }
+      if (p.startsWith('`') && p.endsWith('`')) {
+        return <code key={i} className="font-mono text-[11px] rounded bg-slate-200/70 px-1 py-0.5 text-petrol-800 dark:bg-slate-800 dark:text-petrol-300">{p.slice(1, -1)}</code>;
+      }
+      if (p.startsWith('*') && p.endsWith('*') && p.length > 2) {
+        return <em key={i}>{p.slice(1, -1)}</em>;
+      }
+      return <React.Fragment key={i}>{p}</React.Fragment>;
+    });
+  };
+  return (
+    <div className="space-y-1.5">
+      {lines.map((line, idx) => {
+        if (!line.trim()) return <div key={idx} className="h-1" />;
+        if (line.startsWith('### ')) {
+          return <h3 key={idx} className="text-sm font-bold text-petrol-800 dark:text-petrol-300 pt-1">{renderInline(line.slice(4))}</h3>;
+        }
+        if (line.startsWith('- ')) {
+          return (
+            <div key={idx} className="flex gap-1.5 pl-1">
+              <span className="text-petrol-600 font-bold">•</span>
+              <div>{renderInline(line.slice(2))}</div>
+            </div>
+          );
+        }
+        return <p key={idx}>{renderInline(line)}</p>;
+      })}
+    </div>
+  );
+}
+
 export function AIAssistantClient({ initialQuery }: { initialQuery?: string }) {
   const { examAttempts } = useAuth();
   const [persona, setPersona] = useState<AIPersona>('TUTOR');
@@ -151,14 +189,14 @@ export function AIAssistantClient({ initialQuery }: { initialQuery?: string }) {
 
       {/* Right Chat Console */}
       <div className="lg:col-span-8 card-surface flex flex-col h-[72vh] min-h-[500px] overflow-hidden">
-        <div className="px-5 py-3.5 border-b border-slate-200 bg-navy-900 text-white flex items-center justify-between">
+        <div className="px-5 py-3.5 border-b border-slate-800 bg-[#0a1628] text-white flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-500/25 text-teal-300">
+            <div className="flex h-8 w-8 items-center justify-center rounded-md bg-petrol-600 text-white">
               <Bot className="h-4 w-4" />
             </div>
             <div>
-              <div className="text-sm font-bold">{PERSONAS.find((p) => p.id === persona)?.label}</div>
-              <div className="text-[10px] text-teal-300">Verified Curriculum RAG · Exam Integrity Protected</div>
+              <h1 className="text-sm font-bold">{PERSONAS.find((p) => p.id === persona)?.label}</h1>
+              <div className="font-mono text-[10px] text-petrol-300">Verified Curriculum RAG · Exam Integrity Protected</div>
             </div>
           </div>
         </div>
@@ -167,20 +205,20 @@ export function AIAssistantClient({ initialQuery }: { initialQuery?: string }) {
           {messages.map((m, idx) => (
             <div key={idx} className={`flex gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
               {m.role === 'assistant' && (
-                <div className={`h-7 w-7 rounded-full shrink-0 flex items-center justify-center ${m.locked ? 'bg-rose-100 text-rose-600' : 'bg-teal-100 text-teal-700'}`}>
+                <div className={`h-7 w-7 rounded-full shrink-0 flex items-center justify-center ${m.locked ? 'bg-rose-100 text-rose-600' : 'bg-petrol-100 text-petrol-700'}`}>
                   {m.locked ? <Lock className="h-3.5 w-3.5" /> : <Bot className="h-4 w-4" />}
                 </div>
               )}
               <div
-                className={`max-w-[85%] rounded-2xl px-4 py-3 text-xs leading-relaxed whitespace-pre-wrap ${
+                className={`max-w-[85%] rounded-lg px-4 py-3 text-xs leading-relaxed ${
                   m.role === 'user'
-                    ? 'bg-navy-900 text-white'
+                    ? 'bg-[#0a1628] text-white'
                     : m.locked
                       ? 'bg-rose-50 border border-rose-300 text-rose-900 dark:bg-rose-900/25 dark:text-rose-200'
-                      : 'bg-slate-50 border border-slate-200 text-navy-900 dark:bg-[#11233c] dark:border-[#233951] dark:text-slate-100'
+                      : 'bg-slate-50 border border-[#dce2ea] text-navy-900 dark:bg-[#112035] dark:border-slate-700 dark:text-slate-100'
                 }`}
               >
-                {m.content}
+                {m.role === 'assistant' ? renderFormattedText(m.content) : m.content}
 
                 {m.coachingNote && (
                   <div className="mt-2.5 rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-900 dark:bg-amber-900/25 dark:text-amber-200">

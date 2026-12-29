@@ -16,13 +16,15 @@ export default function ExamsPage() {
   return (
     <AppShell user={navUser} pageTitle="Trung tâm Thi thử & Ngân hàng Câu hỏi">
       <div className="space-y-6">
-        <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-[#0e3f52] p-6 text-white">
-          <span className="badge bg-teal-500/20 text-teal-300 border border-teal-400/30 mb-2">
+        <div className="page-header-editorial">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-petrol-600">
             Exam Simulation Engine · {allQuestions.length} câu hỏi song ngữ (10 định dạng)
           </span>
-          <h1 className="text-2xl font-extrabold">Trung tâm Thi thử (Exam Center)</h1>
-          <p className="text-sm text-slate-300 mt-1 max-w-3xl">
-            Hỗ trợ đầy đủ Multiple Choice, Multi-select, True/False, Matching, Process Sequencing, Fill-in-Blank, Calculation, Document Analysis, Scenario Case và Short Answer. Chế độ thi thật tự động lưu bài, khóa trợ lý AI và tự động nộp khi hết giờ!
+          <h1 className="text-2xl font-extrabold text-navy-900 dark:text-white mt-0.5">
+            Trung tâm Thi thử (Exam Center)
+          </h1>
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-3xl">
+            Hỗ trợ đầy đủ Multiple Choice, Multi-select, True/False, Matching, Process Sequencing, Fill-in-Blank, Calculation, Document Analysis, Scenario Case và Short Answer. Chế độ thi thật tự động lưu bài, khóa trợ lý AI và tự động nộp khi hết giờ.
           </p>
         </div>
 

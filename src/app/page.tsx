@@ -55,100 +55,98 @@ export default function HomePage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#f5f7fc] dark:bg-[#040d1c] text-navy-900 dark:text-slate-100">
+    <div className="min-h-screen bg-[#f6f7f4] dark:bg-[#060d17] text-navy-900 dark:text-slate-100">
       <PublicNavbar loggedIn={Boolean(user)} />
 
-      {/* Hero Section */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-navy-950 via-navy-900 to-[#0c2d48] text-white">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(20,184,166,0.22),transparent_45%)]" />
-        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-24 items-center">
-          <div className="lg:col-span-7 space-y-6">
-            <div className="inline-flex items-center gap-2 rounded-full border border-teal-400/30 bg-teal-500/10 px-3.5 py-1.5 text-xs font-semibold text-teal-300">
+      {/* Editorial Control Tower Hero */}
+      <section className="relative overflow-hidden bg-[#0a1628] text-white border-b border-slate-800">
+        <div className="absolute inset-0 atlas-grid-bg opacity-80" />
+        <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:py-20 items-center">
+          <div className="lg:col-span-7 space-y-5">
+            <div className="inline-flex items-center gap-2 rounded border border-petrol-500/40 bg-petrol-600/15 px-3 py-1 font-mono text-[11px] font-medium text-petrol-300">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Chuẩn FIATA · IATA · ASCM · ICC Incoterms® 2020 · WCO</span>
+              <span>FIATA · IATA · ASCM · ICC Incoterms® 2020 · WCO</span>
             </div>
 
-            <h1 className="text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-[54px] leading-[1.12]">
-              Hệ sinh thái đào tạo &amp; mô phỏng{' '}
-              <span className="bg-gradient-to-r from-teal-300 to-sky-300 bg-clip-text text-transparent">
-                Logistics &amp; Supply Chain
-              </span>
+            <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl leading-[1.12]">
+              Interactive Logistics{' '}
+              <span className="text-petrol-400">Control Tower</span>{' '}
+              &amp; Supply Chain Simulator
             </h1>
 
-            <p className="max-w-2xl text-base sm:text-lg text-slate-300 leading-relaxed">
-              Không chỉ đọc lý thuyết. Trực tiếp lập bộ chứng từ xuất khẩu, tính cước biển/hàng không,
-              vận hành kho WMS, thông quan mô phỏng và luyện thi chứng chỉ quốc tế ngay trên trình duyệt.
+            <p className="max-w-2xl text-sm sm:text-base text-slate-300 leading-relaxed">
+              Quan sát và trực tiếp điều phối trọn vẹn một lô hàng quốc tế qua các làn phòng ban — tách biệt rõ
+              <strong className="text-teal-300"> Dòng hàng hóa (Physical)</strong>,
+              <strong className="text-blue-300"> Dòng chứng từ (Information)</strong> và
+              <strong className="text-amber-300"> Dòng tiền (Financial)</strong> — xử lý sự cố phân nhánh và luyện thi chứng chỉ quốc tế.
             </p>
 
-            <p className="font-mono text-xs uppercase tracking-widest text-teal-300/90">
-              “Learn the Knowledge – Practice the Skills – Simulate the Business – Prove Your Competency.”
-            </p>
-
-            <div className="flex flex-wrap gap-3 pt-2">
-              <Link href={user ? '/dashboard' : '/register'} className="btn-primary px-6 py-3 text-sm shadow-glow">
-                {user ? 'Vào Dashboard học tập' : 'Bắt đầu học miễn phí'}
+            <div className="flex flex-wrap gap-2.5 pt-1">
+              <Link href="/labs/enterprise-3pl-capstone-lab" className="btn-primary px-5 py-2.5 text-sm">
+                Mở 3PL Control Tower
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
-                href="/labs"
-                className="inline-flex items-center gap-2 rounded-lg border border-slate-500/50 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/15"
+                href="/labs/ocean-shipping-ops-lab"
+                className="inline-flex items-center gap-2 rounded-md border border-slate-600 bg-white/5 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10"
               >
-                <FlaskConical className="h-4 w-4 text-teal-300" />
-                Mở Phòng Lab thực hành
+                <FlaskConical className="h-4 w-4 text-petrol-300" />
+                Pilot Lab Ocean FCL
+              </Link>
+              <Link
+                href="/cases/ff-blank-sailing-delay"
+                className="inline-flex items-center gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-2.5 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/20"
+              >
+                <Briefcase className="h-4 w-4" />
+                Case Blank Sailing
               </Link>
               <Link
                 href="/tools"
-                className="inline-flex items-center gap-2 rounded-lg border border-teal-400/30 px-4 py-3 text-sm font-medium text-teal-200 transition hover:bg-teal-500/10"
+                className="inline-flex items-center gap-2 rounded-md border border-slate-700 px-3.5 py-2.5 text-sm font-medium text-slate-300 transition hover:text-white"
               >
                 <Calculator className="h-4 w-4" />
-                6 Công cụ tính cước
+                6 Công cụ tính
               </Link>
             </div>
           </div>
 
-          {/* Live Simulation Console Preview Card */}
+          {/* Live 3-Flow Telemetry Monitor */}
           <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-slate-700/80 bg-[#081529] shadow-2xl overflow-hidden">
-              <div className="flex items-center justify-between border-b border-slate-700/70 bg-navy-950 px-4 py-2.5">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-2.5 w-2.5 rounded-full bg-rose-500/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-amber-400/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/80" />
-                </div>
-                <span className="font-mono text-[11px] text-teal-300">
-                  LOGIMASTER SIM · SHIPMENT #VN-DE-01
+            <div className="rounded-lg border border-slate-700/80 bg-[#0c1726] overflow-hidden">
+              <div className="flex items-center justify-between border-b border-slate-800 bg-[#071120] px-4 py-2">
+                <span className="font-mono text-[10px] font-semibold uppercase tracking-wider text-petrol-300">
+                  ● LIVE SIM · LM-3PL-CAP-2606
                 </span>
+                <span className="font-mono text-[10px] text-slate-400">VNSGN → NLRTM</span>
               </div>
-              <div className="p-5 font-mono text-xs space-y-3">
-                <div className="flex justify-between text-slate-300">
-                  <span>ROUTE</span>
-                  <span className="text-white font-semibold">VNSGN (Cat Lai) → DEHAM (Hamburg)</span>
-                </div>
-                <div className="flex justify-between text-slate-300">
-                  <span>INCOTERMS</span>
-                  <span className="text-amber-300 font-semibold">CIF Hamburg · ICC Pub. 723E</span>
-                </div>
-                <div className="flex justify-between text-slate-300">
-                  <span>CARGO</span>
-                  <span className="text-sky-300">300 Jute Bags · GW 18,300 kg</span>
-                </div>
-                <div className="border-t border-slate-700/70 pt-3 space-y-2">
-                  <div className="flex items-center justify-between rounded-md bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 text-emerald-300">
-                    <span>✓ SOLAS VGM Verified</span>
-                    <span>20,500 kg</span>
+              <div className="p-4 font-mono text-[11px] space-y-2.5 tabular-nums">
+                <div className="grid grid-cols-2 gap-2 text-slate-300">
+                  <div className="rounded bg-[#112035] p-2">
+                    <div className="text-[9px] text-slate-500 uppercase">Physical Flow</div>
+                    <div className="text-teal-300 font-bold mt-0.5">1×40&apos;HC · 15,750 kg VGM</div>
                   </div>
-                  <div className="flex items-center justify-between rounded-md bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 text-emerald-300">
-                    <span>✓ Freight Term (CIF)</span>
-                    <span>PREPAID</span>
-                  </div>
-                  <div className="flex items-center justify-between rounded-md bg-teal-500/10 border border-teal-500/30 px-3 py-1.5 text-teal-300">
-                    <span>✓ Preferential C/O (EVFTA)</span>
-                    <span>FORM EUR.1</span>
+                  <div className="rounded bg-[#112035] p-2">
+                    <div className="text-[9px] text-slate-500 uppercase">Incoterms® 2020</div>
+                    <div className="text-amber-300 font-bold mt-0.5">CIF Rotterdam (ICC C)</div>
                   </div>
                 </div>
-                <div className="flex items-center justify-between pt-2 text-[11px] text-slate-400">
-                  <span>Auto-Grader Score:</span>
-                  <span className="text-emerald-400 font-bold text-sm">100 / 100 PASS</span>
+                <div className="space-y-1.5 pt-1 border-t border-slate-800">
+                  <div className="flex items-center justify-between rounded border border-teal-800/60 bg-teal-950/40 px-2.5 py-1.5 text-teal-200">
+                    <span>[PHYSICAL] Container Gate-In Cát Lái</span>
+                    <span className="text-teal-400">ACTIVE</span>
+                  </div>
+                  <div className="flex items-center justify-between rounded border border-blue-800/60 bg-blue-950/40 px-2.5 py-1.5 text-blue-200">
+                    <span>[INFO] CI · P/L · SI · Draft B/L · EUR.1</span>
+                    <span className="text-blue-400">CHECK</span>
+                  </div>
+                  <div className="flex items-center justify-between rounded border border-amber-800/60 bg-amber-950/40 px-2.5 py-1.5 text-amber-200">
+                    <span>[FINANCE] AR $3,850 − AP $3,050</span>
+                    <span className="text-amber-400">GP $800</span>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between pt-2 border-t border-slate-800 text-[10px] text-slate-400">
+                  <span>8-Dept Linked Engine · React Flow Swimlanes</span>
+                  <span className="text-emerald-400 font-bold">MARGIN 20.8%</span>
                 </div>
               </div>
             </div>
@@ -156,26 +154,26 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Live DB Metric Strip */}
-      <section className="mx-auto max-w-7xl px-4 sm:px-6 -mt-7 relative z-10">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+      {/* Hairline Technical Metric Bar */}
+      <section className="mx-auto max-w-7xl px-4 sm:px-6 -mt-6 relative z-10">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px bg-[#dce2ea] border border-[#dce2ea] rounded-lg overflow-hidden shadow-soft dark:bg-slate-800 dark:border-slate-800">
           {[
             { label: 'Lộ trình Nghề nghiệp', value: roadmapCount, sub: '8 Cốt lõi · 11 Chuyên sâu', icon: Globe2 },
             { label: 'Khóa học 3 Kỳ', value: courseCount, sub: `${lessonCount} bài 10 phần`, icon: BookOpen },
-            { label: 'Phòng Lab Mô phỏng', value: labCount, sub: 'Chấm điểm tự động', icon: FlaskConical },
-            { label: 'Case Study Thực tế', value: caseCount, sub: 'Rubric có trọng số', icon: Briefcase },
-            { label: 'Ngân hàng Câu hỏi', value: questionCount, sub: '10 dạng câu hỏi song ngữ', icon: ClipboardCheck },
-            { label: 'Khung Chứng chỉ', value: certCount, sub: 'FIATA · IATA · ASCM · ICC', icon: Award },
+            { label: 'Phòng Lab Swimlane', value: labCount, sub: '3 luồng tương tác', icon: FlaskConical },
+            { label: 'Case Phân nhánh', value: caseCount, sub: 'Rubric đa tiêu chí', icon: Briefcase },
+            { label: 'Ngân hàng Câu hỏi', value: questionCount, sub: '10 dạng song ngữ', icon: ClipboardCheck },
+            { label: 'Khung Chứng chỉ', value: certCount, sub: 'FIATA · IATA · ASCM', icon: Award },
           ].map((m) => {
             const Icon = m.icon;
             return (
-              <div key={m.label} className="card-surface p-4 flex flex-col justify-between">
-                <div className="flex items-center justify-between text-teal-600 dark:text-teal-400 mb-2">
-                  <Icon className="h-4 w-4" />
-                  <span className="font-mono text-2xl font-extrabold text-navy-900 dark:text-white">{m.value}</span>
+              <div key={m.label} className="bg-white p-3.5 dark:bg-[#0c1726]">
+                <div className="flex items-center justify-between text-[11px] text-slate-500">
+                  <span className="truncate pr-1">{m.label}</span>
+                  <Icon className="h-3.5 w-3.5 text-petrol-600 dark:text-petrol-400 shrink-0" />
                 </div>
-                <div className="text-xs font-bold text-navy-800 dark:text-slate-100">{m.label}</div>
-                <div className="text-[11px] text-slate-500 dark:text-slate-400">{m.sub}</div>
+                <div className="kpi-tabular text-2xl font-bold text-navy-900 dark:text-white mt-1">{m.value}</div>
+                <div className="text-[10px] font-mono text-slate-400 mt-0.5">{m.sub}</div>
               </div>
             );
           })}

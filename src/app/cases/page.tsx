@@ -19,15 +19,15 @@ export default function CasesPage() {
   return (
     <AppShell user={navUser} pageTitle="Thư viện Case Study Thực tế">
       <div className="space-y-6">
-        <div>
-          <span className="badge bg-signal-50 text-signal-700 border border-signal-200 dark:bg-signal-700/20 dark:text-signal-300 mb-2">
-            Beginner · Intermediate · Advanced
+        <div className="page-header-editorial border-l-amber-500">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-amber-600">
+            Decision-Based Branching Simulator · Beginner · Intermediate · Advanced
           </span>
-          <h1 className="text-2xl font-extrabold text-navy-900 dark:text-white">
-            Thư viện Tình huống Thực tế (Case Studies)
+          <h1 className="text-2xl font-extrabold text-navy-900 dark:text-white mt-0.5">
+            Thư viện Tình huống Phân nhánh (Case Studies)
           </h1>
-          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
-            Công khai tiêu chí &amp; trọng số chấm điểm trước khi làm bài. Sau khi nộp, hệ thống giải thích chi tiết hậu quả từng quyết định và phương án tối ưu.
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-1 max-w-3xl">
+            Mỗi quyết định xử lý sự cố lập tức thay đổi nhánh sơ đồ quy trình, ETD/ETA, chi phí phát sinh, tuân thủ L/C và mức độ rủi ro. Công khai trọng số Rubric trước khi làm bài.
           </p>
         </div>
 

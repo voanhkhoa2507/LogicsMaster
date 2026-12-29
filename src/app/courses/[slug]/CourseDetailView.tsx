@@ -32,17 +32,17 @@ export function CourseDetailView({ slug }: { slug: string }) {
           <ArrowLeft className="h-3.5 w-3.5" /> Quay lại Thư viện Giáo trình
         </Link>
 
-        <div className="rounded-2xl bg-gradient-to-r from-navy-900 to-[#0e3f52] p-6 text-white">
-          <div className="flex flex-wrap gap-2 mb-2">
-            <span className="badge bg-teal-500/20 text-teal-300 border border-teal-400/30">{course.domain}</span>
-            <span className="badge bg-white/15 text-white">{course.level}</span>
+        <div className="page-header-editorial">
+          <div className="flex flex-wrap gap-1.5 mb-2">
+            <span className="status-pill bg-petrol-50 border-petrol-200 text-petrol-800 dark:bg-petrol-950/40 dark:text-petrol-300">{course.domain}</span>
+            <span className="status-pill bg-[#eff2f5] border-[#dce2ea] text-slate-700 dark:bg-slate-800 dark:text-slate-300">{course.level}</span>
             {safeJsonParse<string[]>(course.certTagsJson, []).map((t) => (
-              <span key={t} className="badge bg-amber-400/20 text-amber-200 font-mono">{t}</span>
+              <span key={t} className="status-pill bg-amber-50 border-amber-200 text-amber-800 font-mono">{t}</span>
             ))}
           </div>
-          <h1 className="text-2xl font-extrabold">{course.titleVi}</h1>
-          <p className="text-sm text-teal-200 mt-0.5">{course.titleEn}</p>
-          <p className="text-sm text-slate-200 mt-3 max-w-3xl">{course.summaryVi}</p>
+          <h1 className="text-2xl font-extrabold text-navy-900 dark:text-white">{course.titleVi}</h1>
+          <p className="text-sm text-petrol-700 dark:text-petrol-300 mt-0.5">{course.titleEn}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 max-w-3xl">{course.summaryVi}</p>
         </div>
 
         <div className="space-y-4">

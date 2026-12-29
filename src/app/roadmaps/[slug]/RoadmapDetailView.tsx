@@ -49,16 +49,16 @@ export function RoadmapDetailView({ slug }: { slug: string }) {
           </span>
         </div>
 
-        <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-[#0e3f52] p-6 text-white">
-          <span className="badge bg-teal-500/20 text-teal-300 border border-teal-400/30 mb-2">
+        <div className="page-header-editorial">
+          <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-petrol-600">
             {roadmap.category === 'CORE' ? 'LỘ TRÌNH CỐT LÕI (L0–L6)' : 'LỘ TRÌNH CHUYÊN SÂU MỞ RỘNG'}
           </span>
-          <h1 className="text-2xl sm:text-3xl font-extrabold">{roadmap.titleVi}</h1>
-          <p className="text-sm text-teal-300 font-medium mt-0.5">{roadmap.titleEn}</p>
-          <p className="text-sm text-slate-300 mt-3 max-w-3xl">{roadmap.descriptionVi}</p>
-          <div className="mt-4 flex flex-wrap gap-2">
+          <h1 className="text-2xl sm:text-3xl font-extrabold text-navy-900 dark:text-white mt-0.5">{roadmap.titleVi}</h1>
+          <p className="text-sm text-petrol-700 dark:text-petrol-300 font-medium mt-0.5">{roadmap.titleEn}</p>
+          <p className="text-sm text-slate-600 dark:text-slate-300 mt-2 max-w-3xl">{roadmap.descriptionVi}</p>
+          <div className="mt-3 flex flex-wrap gap-1.5">
             {safeJsonParse<string[]>(roadmap.targetRolesJson, []).map((role) => (
-              <span key={role} className="rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-medium">
+              <span key={role} className="status-pill bg-[#eff2f5] border-[#dce2ea] text-navy-800 dark:bg-[#112035] dark:border-slate-700 dark:text-slate-200">
                 {role}
               </span>
             ))}

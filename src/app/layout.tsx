@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Inter, IBM_Plex_Mono } from 'next/font/google';
 import './globals.css';
 import { LanguageProvider } from '@/context/LanguageContext';
 import { AuthProvider } from '@/context/AuthContext';
@@ -10,16 +10,17 @@ const inter = Inter({
   display: 'swap',
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const ibmPlexMono = IBM_Plex_Mono({
   subsets: ['latin', 'vietnamese'],
+  weight: ['400', '500', '600', '700'],
   variable: '--font-mono',
   display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: 'LogiMaster – Logistics & Supply Chain Academy',
+  title: 'LogiMaster – Logistics Control Tower & Supply Chain Academy',
   description:
-    'Hệ sinh thái đào tạo, mô phỏng nghiệp vụ và luyện thi Logistics & Supply Chain Management theo chuẩn quốc tế (FIATA, IATA, ASCM, ICC Incoterms® 2020, WCO).',
+    'Hệ sinh thái đào tạo, mô phỏng quy trình vận hành đầu-cuối (Physical/Information/Financial Flow) và luyện thi Logistics & Supply Chain theo chuẩn FIATA, IATA, ASCM, ICC Incoterms® 2020, WCO.',
 };
 
 export default function RootLayout({
@@ -28,7 +29,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi" className={`${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html lang="vi" className={`${inter.variable} ${ibmPlexMono.variable}`} suppressHydrationWarning>
       <body className="font-sans min-h-screen">
         <LanguageProvider>
           <AuthProvider>{children}</AuthProvider>

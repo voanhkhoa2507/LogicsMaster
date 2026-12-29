@@ -73,7 +73,7 @@ export default function LoginPage() {
                   className="flex flex-col items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-2 text-[10px] font-semibold text-navy-800 hover:border-teal-500 hover:bg-teal-50/50 transition dark:border-[#233951] dark:bg-[#11233c] dark:text-slate-200"
                 >
                   <Icon className={`h-4 w-4 ${d.color}`} />
-                  <span className="text-center leading-tight">{d.label.split(' ')[0]}</span>
+                  <span className="text-center leading-tight">{d.label.replace(/\s*\(.*\)/, '')}</span>
                 </button>
               );
             })}

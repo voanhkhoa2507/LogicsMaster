@@ -29,6 +29,7 @@ import type {
   LabSubmissionItem,
   CaseAttemptItem,
   ExamAttemptItem,
+  SimulationSessionItem,
   CmsExamOverride,
 } from '@/lib/types';
 
@@ -44,6 +45,7 @@ interface AuthContextValue {
   labSubmissions: LabSubmissionItem[];
   caseAttempts: CaseAttemptItem[];
   examAttempts: ExamAttemptItem[];
+  simulationSessions: SimulationSessionItem[];
   allCourses: StaticCourse[];
   allQuestions: StaticQuestion[];
   allExams: StaticExam[];
@@ -58,6 +60,7 @@ interface AuthContextValue {
   addLabSubmissionLocal: (item: LabSubmissionItem, xpDelta?: number, newBadge?: UserBadge | null) => void;
   addCaseAttemptLocal: (item: CaseAttemptItem, xpDelta?: number) => void;
   upsertExamAttemptLocal: (item: ExamAttemptItem, xpDelta?: number) => void;
+  upsertSimulationSessionLocal: (item: SimulationSessionItem) => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -207,6 +210,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const upsertSimulationSessionLocal = useCallback((item: SimulationSessionItem) => {
+    setBundle((prev) => {
+      if (!prev) return prev;
+      const filtered = prev.simulationSessions.filter((s) => s.scenarioId !== item.scenarioId);
+      return {
+        ...prev,
+        simulationSessions: [item, ...filtered],
+      };
+    });
+  }, []);
+
   const allCourses = useMemo(
     () => [...STATIC_COURSES, ...cms.extraCourses],
     [cms.extraCourses]
@@ -249,6 +263,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     labSubmissions: bundle?.labSubmissions ?? [],
     caseAttempts: bundle?.caseAttempts ?? [],
     examAttempts: bundle?.examAttempts ?? [],
+    simulationSessions: bundle?.simulationSessions ?? [],
     allCourses,
     allQuestions,
     allExams,
@@ -263,6 +278,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     addLabSubmissionLocal,
     addCaseAttemptLocal,
     upsertExamAttemptLocal,
+    upsertSimulationSessionLocal,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

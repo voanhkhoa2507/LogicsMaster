@@ -80,6 +80,12 @@ service cloud.firestore {
       allow create, update: if isSignedIn() && request.resource.data.userId == request.auth.uid;
     }
 
+    match /simulationSessions/{docId} {
+      allow read: if isSignedIn() && (resource == null || resource.data.userId == request.auth.uid || isStaff());
+      allow create, update: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow delete: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+    }
+
     // Community Discussions
     match /communityPosts/{docId} {
       allow read: if true;

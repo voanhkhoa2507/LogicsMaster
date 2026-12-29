@@ -21,14 +21,21 @@ export default function LabsPage() {
   return (
     <AppShell user={navUser} pageTitle="Kho Phòng Lab Thực hành Nghiệp vụ (9 Labs)">
       <div className="space-y-6">
-        <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-[#0d3b4c] p-6 text-white">
-          <span className="badge bg-teal-500/20 text-teal-300 border border-teal-400/30 mb-2">
-            3-Pane Operational Simulation Workspace
-          </span>
-          <h1 className="text-2xl font-extrabold">Kho Phòng Lab Nghiệp vụ Logistics</h1>
-          <p className="text-sm text-slate-300 mt-1 max-w-3xl">
-            Thực hành trực tiếp trên trình duyệt như nhân sự thật: Chứng từ XNK, Báo giá cước, Ocean FCL, Air TACT, Hải quan mô phỏng, WMS, Hoạch định SCM, TMS và Lab Tổng hợp 3PL. Chấm điểm tự động với chẩn đoán sai lệch chi tiết từng trường!
-          </p>
+        <div className="page-header-editorial flex flex-wrap items-end justify-between gap-4">
+          <div className="max-w-3xl">
+            <span className="font-mono text-[10px] font-bold uppercase tracking-wider text-petrol-600">
+              Interactive Swimlane Process Simulation · 9 Operational Labs
+            </span>
+            <h1 className="text-2xl font-extrabold text-navy-900 dark:text-white mt-0.5">
+              Kho Phòng Lab Mô phỏng Nghiệp vụ Logistics
+            </h1>
+            <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+              Mỗi Lab sở hữu bản đồ Swimlane tương tác 3 luồng (Hàng hóa · Chứng từ · Dòng tiền), chế độ chạy từng bước, kích hoạt sự cố bất ngờ, hướng dẫn từng trường dữ liệu và chấm điểm State-Diff tự động.
+            </p>
+          </div>
+          <Link href="/labs/enterprise-3pl-capstone-lab" className="btn-navy text-xs shrink-0">
+            Mở 3PL Control Tower (LAB-CAP-01) <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
