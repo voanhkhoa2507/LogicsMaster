@@ -8,9 +8,21 @@ const globalForFirebase = globalThis as unknown as {
   __logimasterFirestoreInitialized?: boolean;
 };
 
+function stripSurroundingQuotes(value: string | undefined): string | undefined {
+  if (!value) return undefined;
+  const trimmed = value.trim();
+  if (
+    (trimmed.startsWith('"') && trimmed.endsWith('"')) ||
+    (trimmed.startsWith("'") && trimmed.endsWith("'"))
+  ) {
+    return trimmed.slice(1, -1).trim();
+  }
+  return trimmed;
+}
+
 function readServiceAccount(): ServiceAccount | null {
   // 1. Base64-encoded JSON (recommended single env var for Vercel)
-  const b64 = process.env.FIREBASE_SERVICE_ACCOUNT_BASE64?.trim();
+  const b64 = stripSurroundingQuotes(process.env.FIREBASE_SERVICE_ACCOUNT_BASE64);
   if (b64) {
     try {
       const jsonStr = Buffer.from(b64, 'base64').toString('utf8');
@@ -21,7 +33,7 @@ function readServiceAccount(): ServiceAccount | null {
   }
 
   // 2. Raw JSON string env var
-  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON?.trim();
+  const rawJson = stripSurroundingQuotes(process.env.FIREBASE_SERVICE_ACCOUNT_JSON);
   if (rawJson) {
     try {
       return JSON.parse(rawJson) as ServiceAccount;
@@ -31,9 +43,9 @@ function readServiceAccount(): ServiceAccount | null {
   }
 
   // 3. Separate env vars
-  const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
-  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL?.trim();
-  const privateKey = process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n').trim();
+  const projectId = stripSurroundingQuotes(process.env.FIREBASE_PROJECT_ID);
+  const clientEmail = stripSurroundingQuotes(process.env.FIREBASE_CLIENT_EMAIL);
+  const privateKey = stripSurroundingQuotes(process.env.FIREBASE_PRIVATE_KEY)?.replace(/\\n/g, '\n');
   if (projectId && clientEmail && privateKey) {
     return { projectId, clientEmail, privateKey };
   }
