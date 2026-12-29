@@ -1,0 +1,555 @@
+import type { LabFieldRule } from '../../src/lib/lab-grader';
+
+export interface LabSeed {
+  slug: string;
+  code: string;
+  labType:
+    | 'DOCUMENTATION'
+    | 'QUOTATION'
+    | 'OCEAN_OPS'
+    | 'AIR_OPS'
+    | 'CUSTOMS'
+    | 'WAREHOUSE_WMS'
+    | 'SCM_PLANNING'
+    | 'TRANSPORT_TMS'
+    | 'ENTERPRISE_CAPSTONE';
+  domain: string;
+  difficulty: 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED';
+  titleVi: string;
+  titleEn: string;
+  summaryVi: string;
+  summaryEn: string;
+  objectives: string[];
+  prerequisitesVi: string;
+  inputData: Record<string, unknown>;
+  fields: LabFieldRule[];
+  hints: string[];
+  modelSolution: Record<string, string | number>;
+  simulationNoticeVi?: string;
+  estimatedMinutes: number;
+  passScore: number;
+  xpReward: number;
+  relatedLessonSlug: string;
+  orderIndex: number;
+}
+
+export const LABS_DATA: LabSeed[] = [
+  {
+    slug: 'export-documentation-lab',
+    code: 'LAB-DOC-01',
+    labType: 'DOCUMENTATION',
+    domain: 'Documentation',
+    difficulty: 'INTERMEDIATE',
+    titleVi: 'Lập & Kiểm tra Bộ Chứng từ Xuất khẩu (Invoice, P/L, SI, B/L, C/O)',
+    titleEn: 'Export Documentation & Discrepancy Check Lab',
+    summaryVi: 'Nhận yêu cầu xuất khẩu 300 bao Cà phê Robusta từ Cát Lái (VNSGN) đi Hamburg (DEHAM) theo CIF Incoterms® 2020. Hoàn thành các trường trọng yếu trên Commercial Invoice, Packing List, Shipping Instruction, Draft B/L và C/O Form EUR.1.',
+    summaryEn: 'Complete critical fields across CI, P/L, SI, Draft B/L, and C/O EUR.1 for a coffee export shipment from Cat Lai to Hamburg.',
+    objectives: [
+      'Hoàn thành chính xác điều kiện Incoterms® 2020 & tổng trị giá Commercial Invoice',
+      'Xác nhận đúng Gross Weight (GW) và Net Weight (NW) trên Packing List',
+      'Điền chính xác POL, POD, Cargo Description & Freight Term trên Shipping Instruction / Draft B/L',
+      'Chọn đúng mẫu Giấy chứng nhận xuất xứ ưu đãi EVFTA (C/O) sang EU',
+      'Xác nhận đúng hạn nộp VGM / SI theo quy tắc an toàn hàng hải SOLAS',
+    ],
+    prerequisitesVi: 'Đã học bài Incoterms® 2020 và Hợp đồng Ngoại thương – L/C.',
+    estimatedMinutes: 25,
+    passScore: 70,
+    xpReward: 120,
+    relatedLessonSlug: 'incoterms-2020-mastery',
+    orderIndex: 1,
+    inputData: {
+      scenarioEmail: {
+        from: 'export@mekongcoffee.vn (Ms. Lan – Export Manager)',
+        subject: 'URGENT: Export 1x20\'GP Robusta Coffee to Hamburg (EVFTA)',
+        body: 'Nhờ đội Docs chuẩn bị bộ chứng từ nháp cho lô hàng xuất đi Đức tuần sau. Hợp đồng ký CIF Hamburg Port, Germany (Incoterms® 2020). Hàng gồm 300 bao đay (jute bags) cà phê nhân Robusta Grade 2, mỗi bao tịnh (Net) 60 kg, vỏ bao 1 kg. Đơn giá hợp đồng: USD 4.20/kg (Net). Container 20\'GP số MSCU4829105, Seal VN882311, Tare weight 2,200 kg. Cảng xếp: Cat Lai, Vietnam (VNSGN). Cảng dỡ: Hamburg, Germany (DEHAM). Thanh toán bằng L/C không hủy ngang yêu cầu cước trả trước (Freight Prepaid) và hưởng ưu đãi thuế EU qua EVFTA.',
+      },
+      summaryTable: [
+        { label: 'Shipper', value: 'Mekong Coffee Export Co., Ltd.' },
+        { label: 'Consignee (L/C)', value: 'To Order of Deutsche Handelsbank AG' },
+        { label: 'Commodity', value: 'Vietnam Robusta Coffee Beans Grade 2 (HS: 0901.11.90)' },
+        { label: 'Quantity', value: '300 Jute Bags (60 kg Net / 1 kg Bag Tare)' },
+        { label: 'Unit Price', value: 'USD 4.20 / kg Net' },
+        { label: 'Container & Tare', value: '1 × 20\'GP · MSCU4829105 · Tare 2,200 kg' },
+      ],
+    },
+    fields: [
+      { key: 'ci_incoterm', section: 'Commercial Invoice', labelVi: 'Điều kiện Incoterms® 2020 ghi trên Invoice', labelEn: 'Incoterms® 2020', matchType: 'includes_all', expected: ['CIF', 'Hamburg'], weight: 12, hintVi: 'Phải ghi rõ điều kiện CIF + tên cảng đích Hamburg.', errorExplanationVi: 'Trên Commercial Invoice phải ghi đủ 3 chữ CIF và tên cảng đích Hamburg theo ICC Pub. 723E.' },
+      { key: 'ci_total_value', section: 'Commercial Invoice', labelVi: 'Tổng trị giá hóa đơn (USD)', labelEn: 'Invoice Total (USD)', matchType: 'numeric', expected: 75600, tolerance: 5, weight: 15, hintVi: '300 bao × 60 kg Net = 18,000 kg × $4.20/kg.', errorExplanationVi: 'Kiểm tra lại: 18,000 kg × USD 4.20 = USD 75,600 (tính trên Net Weight).' },
+      { key: 'pl_net_weight', section: 'Packing List', labelVi: 'Tổng Net Weight (kg)', labelEn: 'Total Net Weight (kg)', matchType: 'numeric', expected: 18000, tolerance: 1, weight: 10, hintVi: '300 bao × 60 kg.', errorExplanationVi: 'Net Weight = 300 × 60 = 18,000 kg (không cộng vỏ bao).' },
+      { key: 'pl_gross_weight', section: 'Packing List', labelVi: 'Tổng Gross Weight hàng hóa (kg)', labelEn: 'Total Gross Weight (kg)', matchType: 'numeric', expected: 18300, tolerance: 1, weight: 12, hintVi: 'Net Weight + (300 bao × 1 kg vỏ bao).', errorExplanationVi: 'Gross Weight = 18,000 kg + 300 kg vỏ bao = 18,300 kg.' },
+      { key: 'bl_vgm', section: 'SI & Draft B/L', labelVi: 'SOLAS VGM (kg) = GW hàng + Tare cont', labelEn: 'SOLAS VGM (kg)', matchType: 'numeric', expected: 20500, tolerance: 1, weight: 15, hintVi: 'Gross Weight 18,300 kg + Tare weight container 2,200 kg.', errorExplanationVi: 'VGM chuẩn SOLAS Reg VI/2 = 18,300 + 2,200 = 20,500 kg.' },
+      { key: 'bl_freight_term', section: 'SI & Draft B/L', labelVi: 'Điều khoản cước trên B/L (Prepaid / Collect)', labelEn: 'Freight Term on B/L', matchType: 'option', expected: 'Freight Prepaid', weight: 12, hintVi: 'Bán giá CIF → Người bán trả cước biển chính.', errorExplanationVi: 'Với điều kiện CIF, người bán trả cước biển nên B/L phải ghi "Freight Prepaid".' },
+      { key: 'bl_pol_pod', section: 'SI & Draft B/L', labelVi: 'Mã cảng xếp → cảng dỡ (POL → POD)', labelEn: 'POL / POD', matchType: 'includes_all', expected: ['VNSGN', 'DEHAM'], weight: 12, hintVi: 'Ghi cả mã VNSGN và DEHAM.', errorExplanationVi: 'Cần ghi chính xác mã cảng UN/LOCODE: VNSGN (Cat Lai) và DEHAM (Hamburg).' },
+      { key: 'co_form', section: 'C/O & EVFTA', labelVi: 'Mẫu C/O ưu đãi xuất khẩu đi Đức (EU)', labelEn: 'Preferential C/O Form', matchType: 'option', expected: 'EUR.1', weight: 12, hintVi: 'Hiệp định EVFTA áp dụng mẫu C/O nào cho xuất khẩu sang EU?', errorExplanationVi: 'Xuất khẩu Việt Nam → EU hưởng thuế ưu đãi EVFTA sử dụng C/O Form EUR.1 (hoặc cơ chế REX tùy quy định).' },
+    ],
+    hints: [
+      'Gợi ý 1: Đơn giá cà phê luôn nhân với Net Weight (18,000 kg), còn VGM bắt buộc cộng cả vỏ bao (300 kg) và Tare container (2,200 kg).',
+      'Gợi ý 2: Với Incoterms nhóm C (CFR, CIF, CPT, CIP), B/L luôn ghi Freight Prepaid.',
+      'Gợi ý 3: Hiệp định EVFTA dùng mẫu chứng nhận xuất xứ EUR.1 (kiểm tra quy định mới nhất trên ecosys.gov.vn / Bộ Công Thương).',
+    ],
+    modelSolution: {
+      ci_incoterm: 'CIF Hamburg, Germany (Incoterms 2020)',
+      ci_total_value: 75600,
+      pl_net_weight: 18000,
+      pl_gross_weight: 18300,
+      bl_vgm: 20500,
+      bl_freight_term: 'Freight Prepaid',
+      bl_pol_pod: 'VNSGN - DEHAM',
+      co_form: 'EUR.1',
+    },
+  },
+  {
+    slug: 'freight-quotation-lab',
+    code: 'LAB-QUO-01',
+    labType: 'QUOTATION',
+    domain: 'Freight Forwarding',
+    difficulty: 'BEGINNER',
+    titleVi: 'Báo giá & Tính Cước Vận tải (CBM, LCL W/M, Air CW & Local Charges)',
+    titleEn: 'Freight Quotation & Chargeable Weight Lab',
+    summaryVi: 'Phân tích yêu cầu báo giá từ khách hàng xuất khẩu hàng dệt may & linh kiện mẫu; tính chính xác CBM, Revenue Ton LCL, Air Chargeable Weight (÷6000) và tổng báo giá gồm Local Charges.',
+    summaryEn: 'Calculate CBM, LCL Revenue Ton, Air Chargeable Weight, and total quotation including local charges and profit margin.',
+    objectives: [
+      'Tính tổng CBM chính xác cho lô hàng 120 thùng carton',
+      'So sánh trọng lượng thực (MT) và thể tích (CBM) để chọn Revenue Ton LCL',
+      'Tính Air Chargeable Weight (chia 6,000) và áp dụng tối ưu Breakpoint Q100',
+      'Tổng hợp báo giá khách hàng kèm Local Charges tại cảng xuất',
+    ],
+    prerequisitesVi: 'Đã nắm công thức CBM, W/M và quy tắc Chargeable Weight chia 6.000.',
+    estimatedMinutes: 20,
+    passScore: 70,
+    xpReward: 100,
+    relatedLessonSlug: 'ocean-freight-fcl-lcl-bl',
+    orderIndex: 2,
+    inputData: {
+      scenarioEmail: {
+        from: 'purchasing@saigongarment.vn',
+        subject: 'RFQ: Sea LCL SGN–SIN & Air Sample SGN–NRT',
+        body: 'Cần báo giá 2 lô: (A) Lô hàng biển LCL đi Singapore: 120 thùng carton, kích thước 60 × 40 × 50 cm, trọng lượng 22 kg/thùng. Cước LCL: $18/RT, Local charges (THC + CFS + B/L + Handling): $165 tổng lô. (B) Lô mẫu hàng không đi Tokyo Narita (NRT): 8 thùng × (50 × 40 × 45 cm), trọng lượng 9 kg/thùng. Bảng giá Air: Normal (-45kg): $4.90/kg | Q45 (+45kg): $3.80/kg | Q100 (+100kg): $3.10/kg.',
+      },
+      summaryTable: [
+        { label: 'Lô A – Sea LCL', value: '120 cartons × (60×40×50 cm) · 22 kg/ctn' },
+        { label: 'Sea LCL Freight Rate', value: 'USD 18 / RT (W/M: 1 CBM = 1,000 kg)' },
+        { label: 'Sea Local Charges', value: 'USD 165 / shipment' },
+        { label: 'Lô B – Air Sample', value: '8 cartons × (50×40×45 cm) · 9 kg/ctn' },
+        { label: 'Air Rate Table', value: 'N: $4.90 | +45: $3.80 | +100: $3.10' },
+      ],
+    },
+    fields: [
+      { key: 'lcl_cbm', section: 'Lô A – Sea LCL', labelVi: 'Tổng thể tích lô hàng LCL (CBM)', labelEn: 'Total LCL CBM', matchType: 'numeric', expected: 14.4, tolerance: 0.1, weight: 15, hintVi: '(0.6 × 0.4 × 0.5) × 120 thùng.', errorExplanationVi: 'Mỗi thùng = 0.12 CBM × 120 = 14.4 CBM.' },
+      { key: 'lcl_gw_mt', section: 'Lô A – Sea LCL', labelVi: 'Tổng trọng lượng lô LCL (Tấn – MT)', labelEn: 'LCL Gross Weight (MT)', matchType: 'numeric', expected: 2.64, tolerance: 0.05, weight: 12, hintVi: '120 thùng × 22 kg / 1,000.', errorExplanationVi: '120 × 22 = 2,640 kg = 2.64 MT.' },
+      { key: 'lcl_rt', section: 'Lô A – Sea LCL', labelVi: 'Đơn vị tính cước Revenue Ton (RT)', labelEn: 'Chargeable RT (W/M)', matchType: 'numeric', expected: 14.4, tolerance: 0.1, weight: 15, hintVi: 'So sánh max(MT, CBM).', errorExplanationVi: 'Vì 14.4 CBM > 2.64 MT nên cước LCL tính theo 14.4 RT.' },
+      { key: 'lcl_total_quote', section: 'Lô A – Sea LCL', labelVi: 'Tổng báo giá LCL gồm Local Charges (USD)', labelEn: 'Total LCL Quote (USD)', matchType: 'numeric', expected: 424.2, tolerance: 2, weight: 18, hintVi: '(14.4 × $18) + $165.', errorExplanationVi: 'Cước biển: 14.4 × 18 = $259.20 + Local $165 = $424.20.' },
+      { key: 'air_vw', section: 'Lô B – Air Cargo', labelVi: 'Trọng lượng thể tích Air (VW – kg, ÷6000)', labelEn: 'Air Volumetric Weight (kg)', matchType: 'numeric', expected: 120, tolerance: 0.5, weight: 20, hintVi: '(8 × 50 × 40 × 45) / 6,000.', errorExplanationVi: 'Tổng cm³ = 720,000 ÷ 6,000 = 120 kg (lớn hơn GW 72 kg).' },
+      { key: 'air_base_freight', section: 'Lô B – Air Cargo', labelVi: 'Cước hàng không chính (Base Air Freight – USD)', labelEn: 'Base Air Freight (USD)', matchType: 'numeric', expected: 372, tolerance: 2, weight: 20, hintVi: 'CW = 120 kg → áp dụng mức Q100 ($3.10/kg).', errorExplanationVi: '120 kg thuộc mức +100 kg ($3.10/kg) ⇒ 120 × 3.10 = $372.00.' },
+    ],
+    hints: [
+      'Gợi ý 1: Lô LCL: đổi cm sang m (0.6 × 0.4 × 0.5 = 0.12 CBM/thùng).',
+      'Gợi ý 2: Lô Air: Gross Weight = 8 × 9 = 72 kg, nhớ so sánh với Volumetric Weight = (8 × 50 × 40 × 45) / 6000 = 120 kg.',
+    ],
+    modelSolution: {
+      lcl_cbm: 14.4,
+      lcl_gw_mt: 2.64,
+      lcl_rt: 14.4,
+      lcl_total_quote: 424.2,
+      air_vw: 120,
+      air_base_freight: 372,
+    },
+  },
+  {
+    slug: 'ocean-shipping-ops-lab',
+    code: 'LAB-SEA-01',
+    labType: 'OCEAN_OPS',
+    domain: 'Ocean Freight',
+    difficulty: 'INTERMEDIATE',
+    titleVi: 'Vận hành Lô hàng Đường biển FCL (12 Bước từ Booking đến D/O)',
+    titleEn: 'Ocean Freight FCL End-to-End Operations Lab',
+    summaryVi: 'Điều phối toàn bộ 12 bước nghiệp vụ lô hàng FCL 1×40\'HC hàng nội thất gỗ xuất từ Hải Phòng (VNHPH) sang Los Angeles (USLAX): chọn lịch tàu phù hợp ngày hàng sẵn sàng, canh Cut-off, VGM, SI, kiểm tra B/L và xử lý Arrival Notice/D/O.',
+    summaryEn: 'Operate a 12-step FCL 40\'HC furniture shipment from Hai Phong to Los Angeles covering vessel selection, cut-offs, VGM, B/L, and D/O.',
+    objectives: [
+      'Tư vấn đúng loại container cho lô 62 CBM hàng nội thất gỗ',
+      'Chọn lịch tàu phù hợp Cargo Ready Date & đáp ứng hạn giao hàng',
+      'Xác nhận trình tự mốc Cut-off (CY, VGM, SI)',
+      'Lựa chọn đúng loại B/L khi khách hàng muốn giải phóng hàng nhanh không gửi bản gốc',
+    ],
+    prerequisitesVi: 'Hoàn thành bài Vận tải Biển FCL/LCL & Container ISO 6346.',
+    estimatedMinutes: 25,
+    passScore: 70,
+    xpReward: 120,
+    relatedLessonSlug: 'ocean-freight-fcl-lcl-bl',
+    orderIndex: 3,
+    inputData: {
+      scenarioEmail: {
+        from: 'ops@woodcraft-vn.com',
+        subject: 'Export 62 CBM Wooden Furniture – Hai Phong (VNHPH) to Los Angeles (USLAX)',
+        body: 'Hàng nội thất gỗ đóng thùng tổng thể tích 62 CBM, trọng lượng 11,500 kg. Cargo Ready Date: 12/06. Đối tác tại Mỹ yêu cầu giao sớm trước 08/07 và đã thanh toán T/T 100% trước khi tàu cập cảng nên muốn lấy hàng nhanh bằng bản điện tử không cần chờ chuyển phát nhanh Original B/L.',
+      },
+      summaryTable: [
+        { label: 'Lịch tàu A (CMA CGM)', value: 'ETD 15/06 · ETA 04/07 · T/T 19 ngày · SI/VGM Cut: 13/06 16:00' },
+        { label: 'Lịch tàu B (EVERGREEN)', value: 'ETD 11/06 · ETA 01/07 · T/T 20 ngày · SI/VGM Cut: 09/06' },
+        { label: 'Lịch tàu C (MSC)', value: 'ETD 20/06 · ETA 14/07 · T/T 24 ngày · Transshipment' },
+      ],
+    },
+    fields: [
+      { key: 'container_type', section: 'Quy hoạch Thiết bị', labelVi: 'Loại Container tối ưu', labelEn: 'Optimal Container', matchType: 'option', expected: "40'HC", weight: 20, hintVi: '62 CBM vượt dung tích thực tế của 40\'GP (~58 CBM).', errorExplanationVi: 'Hàng thể tích 62 CBM nên chọn 40\'HC (dung tích sử dụng ~68 CBM, cao 2.69m).' },
+      { key: 'selected_vessel', section: 'Booking & Lịch tàu', labelVi: 'Chọn lịch tàu phù hợp nhất', labelEn: 'Selected Vessel Schedule', matchType: 'option', expected: 'CMA CGM (ETD 15/06 - ETA 04/07)', weight: 20, hintVi: 'Phải sau ngày hàng sẵn sàng 12/06 và trước hạn 08/07.', errorExplanationVi: 'Tàu B cut-off trước ngày hàng sẵn sàng; tàu C trễ hạn 08/07. Chỉ Tàu A (CMA CGM) phù hợp.' },
+      { key: 'vgm_mandatory', section: 'An toàn & Tuân thủ', labelVi: 'Quy định quốc tế bắt buộc khai khối lượng toàn bộ container', labelEn: 'Container Weight Regulation', matchType: 'option', expected: 'SOLAS VGM', weight: 15, hintVi: 'Không có chứng nhận này tàu sẽ từ chối xếp container lên tàu.', errorExplanationVi: 'Theo SOLAS Reg VI/2, bắt buộc gửi VGM (Verified Gross Mass) trước giờ cắt máng.' },
+      { key: 'bl_release_type', section: 'Bill of Lading', labelVi: 'Hình thức phát hành B/L tối ưu khi đã T/T 100%', labelEn: 'B/L Release Method', matchType: 'option', expected: 'Telex Release / Sea Waybill', weight: 20, hintVi: 'Khách không cần chờ chuyển phát nhanh B/L gốc.', errorExplanationVi: 'Khi người mua đã thanh toán đủ T/T 100%, Telex Release hoặc Sea Waybill giúp nhận hàng nhanh và tránh phí chuyển phát.' },
+      { key: 'dest_doc', section: 'Giao hàng tại POD', labelVi: 'Chứng từ hãng tàu gửi trước khi tàu đến cảng đích', labelEn: 'Pre-arrival Carrier Document', matchType: 'option', expected: 'Arrival Notice (A/N)', weight: 15, hintVi: 'Gồm thông tin ETA, bãi container, phụ phí cảng đích phải thanh toán để lấy D/O.', errorExplanationVi: 'Hãng tàu phát hành Arrival Notice (Thông báo hàng đến) trước khi Consignee đóng tiền nhận D/O (Delivery Order).' },
+      { key: 'dem_meaning', section: 'Quản trị Phụ phí', labelVi: 'Phí lưu container quá hạn bên TRONG bãi cảng gọi là gì?', labelEn: 'Inside-port Container Overstay Fee', matchType: 'option', expected: 'Demurrage (DEM)', weight: 10, hintVi: 'Phân biệt DEM (trong cảng) vs DET (ngoài cảng).', errorExplanationVi: 'DEM (Demurrage) là phí lưu cont quá free time tại bãi cảng; DET (Detention) là phí giữ cont ngoài cảng.' },
+    ],
+    hints: [
+      'Gợi ý 1: Cargo Ready Date là 12/06, deadline là 08/07 — loại ngay tàu cắt máng trước 12/06 và tàu cập sau 08/07.',
+      'Gợi ý 2: Thể tích 62 CBM bắt buộc chọn High Cube (40\'HC).',
+    ],
+    modelSolution: {
+      container_type: "40'HC",
+      selected_vessel: 'CMA CGM (ETD 15/06 - ETA 04/07)',
+      vgm_mandatory: 'SOLAS VGM',
+      bl_release_type: 'Telex Release / Sea Waybill',
+      dest_doc: 'Arrival Notice (A/N)',
+      dem_meaning: 'Demurrage (DEM)',
+    },
+  },
+  {
+    slug: 'air-freight-ops-lab',
+    code: 'LAB-AIR-01',
+    labType: 'AIR_OPS',
+    domain: 'Air Freight',
+    difficulty: 'INTERMEDIATE',
+    titleVi: 'Vận hành Hàng không & Tối ưu Breakpoint TACT (SGN → FRA)',
+    titleEn: 'Air Freight Operations & AWB Breakpoint Lab',
+    summaryVi: 'Tính toán Chargeable Weight, phát hiện bẫy giá Breakpoint theo quy tắc IATA TACT, kiểm tra điều kiện Pin Lithium (DG) và hoàn tất các mục cốt lõi trên Air Waybill (AWB).',
+    summaryEn: 'Calculate air chargeable weight, catch TACT weight-break savings, classify DG Lithium cargo, and fill key AWB fields.',
+    objectives: [
+      'Tính chính xác Chargeable Weight theo hệ số chia 6.000',
+      'Áp dụng quy tắc Breakpoint IATA (khai nâng bậc Q45/Q100 nếu tổng tiền thấp hơn)',
+      'Nhận diện đúng nhóm hàng nguy hiểm đối với Pin Lithium',
+      'Phân biệt chính xác MAWB (hãng bay) và HAWB (forwarder)',
+    ],
+    prerequisitesVi: 'Đã học bài Vận tải Hàng không & AWB.',
+    estimatedMinutes: 20,
+    passScore: 70,
+    xpReward: 110,
+    relatedLessonSlug: 'air-cargo-awb-pricing',
+    orderIndex: 4,
+    inputData: {
+      scenarioEmail: {
+        from: 'tech@vnelectronics.vn',
+        subject: 'Urgent Air Shipment SGN → FRA (Electronic Modules)',
+        body: 'Cần gửi khẩn 6 kiện thiết bị điện tử (kèm pin Lithium-ion lắp rời riêng lẻ) từ Tân Sơn Nhất (SGN) sang Frankfurt (FRA). Mỗi kiện 40 × 40 × 40 cm, cân nặng 7.0 kg/kiện. Bảng cước Airline: Normal (-45 kg): $5.40/kg | +45 kg (Q45): $4.20/kg | +100 kg (Q100): $3.50/kg. Phí AWB: $35, FSC: $0.60/kg (trên CW).',
+      },
+      summaryTable: [
+        { label: 'Quantity & Dims', value: '6 cartons × (40 × 40 × 40 cm)' },
+        { label: 'Gross Weight', value: '6 × 7.0 kg = 42.0 kg' },
+        { label: 'Air Rate Card', value: 'N: $5.40/kg | +45kg: $4.20/kg | +100kg: $3.50/kg' },
+        { label: 'Surcharges', value: 'AWB $35 · FSC $0.60/kg' },
+      ],
+    },
+    fields: [
+      { key: 'air_gw', section: 'Trọng lượng', labelVi: 'Tổng Gross Weight (kg)', labelEn: 'Gross Weight (kg)', matchType: 'numeric', expected: 42, tolerance: 0.2, weight: 15, hintVi: '6 × 7 kg.', errorExplanationVi: 'Gross Weight = 42 kg.' },
+      { key: 'air_vw', section: 'Trọng lượng', labelVi: 'Trọng lượng thể tích VW (kg, chia 6,000)', labelEn: 'Volumetric Weight (kg)', matchType: 'numeric', expected: 64, tolerance: 0.5, weight: 20, hintVi: '(6 × 40 × 40 × 40) / 6,000.', errorExplanationVi: 'Tổng cm³ = 384,000 ÷ 6,000 = 64 kg (lớn hơn GW 42 kg).' },
+      { key: 'air_cw', section: 'Trọng lượng', labelVi: 'Chargeable Weight (kg)', labelEn: 'Chargeable Weight (kg)', matchType: 'numeric', expected: 64, tolerance: 0.5, weight: 15, hintVi: 'max(GW, VW).', errorExplanationVi: 'CW = max(42, 64) = 64 kg.' },
+      { key: 'air_base', section: 'Tối ưu Cước TACT', labelVi: 'Cước Air Freight tối ưu (USD)', labelEn: 'Optimized Base Freight (USD)', matchType: 'numeric', expected: 268.8, tolerance: 1, weight: 20, hintVi: '64 kg × $4.20 (Q45) vs so sánh Q100 ($350).', errorExplanationVi: '64 × $4.20 = $268.80 (rẻ hơn nâng bậc 100 kg × $3.50 = $350).' },
+      { key: 'dg_class', section: 'Hàng nguy hiểm (DGR)', labelVi: 'Nhóm hàng nguy hiểm (Class) của Pin Lithium theo IATA DGR', labelEn: 'Lithium Battery DG Class', matchType: 'option', expected: 'Class 9 (Miscellaneous DG)', weight: 15, hintVi: 'Pin Lithium thuộc nhóm hàng nguy hiểm hỗn hợp.', errorExplanationVi: 'Pin Lithium (UN3480/UN3090) thuộc Class 9 – Miscellaneous Dangerous Goods.' },
+      { key: 'awb_type', section: 'Chứng từ AWB', labelVi: 'Chứng từ Forwarder phát hành cho Shipper trong lô hàng gom (Consol)', labelEn: 'Forwarder AWB for Consol', matchType: 'option', expected: 'HAWB (House Air Waybill)', weight: 15, hintVi: 'Hãng bay cấp MAWB, Forwarder cấp loại nào?', errorExplanationVi: 'Trong lô Consol, Forwarder cấp HAWB cho từng khách lẻ và đứng tên trên MAWB với hãng bay.' },
+    ],
+    hints: [
+      'Gợi ý 1: Thể tích 1 thùng = 40×40×40 = 64,000 cm³ → ÷ 6,000 = 10.67 kg/thùng × 6 = 64 kg.',
+      'Gợi ý 2: Pin Lithium-ion luôn phải kiểm tra UN3480/UN3481, MSDS, báo cáo thử nghiệm UN 38.3 và thuộc Class 9.',
+    ],
+    modelSolution: {
+      air_gw: 42,
+      air_vw: 64,
+      air_cw: 64,
+      air_base: 268.8,
+      dg_class: 'Class 9 (Miscellaneous DG)',
+      awb_type: 'HAWB (House Air Waybill)',
+    },
+  },
+  {
+    slug: 'customs-clearance-lab',
+    code: 'LAB-CUS-01',
+    labType: 'CUSTOMS',
+    domain: 'Customs',
+    difficulty: 'ADVANCED',
+    titleVi: 'Khai báo Hải quan & Tính Thuế Nhập khẩu Mô phỏng (VNACCS Training)',
+    titleEn: 'Simulated Customs Clearance & Duty Calculation Lab',
+    summaryVi: 'Tiếp nhận bộ hồ sơ nhập khẩu máy bơm nước công nghiệp từ Nhật Bản về Hải Phòng. Phân loại HS Code bài tập, xác định trị giá tính thuế CIF, tính thuế NK/VAT và xử lý phân luồng Vàng/Đỏ.',
+    summaryEn: 'Classify simulated HS codes, compute CIF customs valuation, import duty & VAT, and handle yellow/red lane inspection procedures.',
+    simulationNoticeVi: 'MÔI TRƯỜNG MÔ PHỎNG ĐÀO TẠO: Toàn bộ dữ liệu HS Code, biểu thuế và mẫu tờ khai dưới đây chỉ phục vụ mục đích học tập nghiệp vụ — KHÔNG kết nối hoặc nộp tờ khai lên hệ thống VNACCS/VCIS của Cục Hải quan.',
+    objectives: [
+      'Xác định đúng trị giá tính thuế hải quan theo CIF',
+      'Tính chính xác Thuế Nhập khẩu (MFN giả lập 5% hoặc ưu đãi CPTPP 0% có C/O)',
+      'Tính chính xác Thuế GTGT (VAT) hàng nhập khẩu',
+      'Chọn đúng quy trình xử lý khi tờ khai bị phân Luồng Vàng',
+    ],
+    prerequisitesVi: 'Đã học bài Thủ tục Hải quan Việt Nam (TT 38/2015 sửa đổi bởi TT 39/2018 & QĐ 382/QĐ-BTC).',
+    estimatedMinutes: 30,
+    passScore: 70,
+    xpReward: 140,
+    relatedLessonSlug: 'vietnam-customs-clearance-tt39',
+    orderIndex: 5,
+    inputData: {
+      scenarioEmail: {
+        from: 'import@indusvn.com',
+        subject: 'Import Clearance – Industrial Water Pumps (JP → VNHPH)',
+        body: 'Công ty nhập 20 máy bơm ly tâm công nghiệp từ Osaka (Nhật Bản) về cảng Hải Phòng theo điều kiện FOB Osaka. Tổng giá trị FOB: USD 20,000. Cước biển (O/F): USD 1,500. Phí bảo hiểm mua riêng (Insurance): USD 100. Tỷ giá tính thuế giả lập: 25,000 VND/USD. Thuế NK thông thường bài tập (không C/O): 5%. Có C/O Form CPTPP hợp lệ: 0%. Thuế GTGT (VAT) bài tập: 10%.',
+      },
+      summaryTable: [
+        { label: 'Cơ quan tiếp nhận (cập nhật 03/2025)', value: 'Chi cục Hải quan khu vực (thuộc Cục Hải quan – Bộ Tài chính)' },
+        { label: 'FOB Value', value: 'USD 20,000 (500,000,000 VND)' },
+        { label: 'Ocean Freight + Insurance', value: 'USD 1,500 + USD 100 = USD 1,600' },
+        { label: 'HS Code Tham khảo bài tập', value: '8413.70.xx (Bơm ly tâm khác)' },
+        { label: 'Chính sách thuế bài tập', value: 'Không C/O: 5% NK | Có C/O CPTPP: 0% NK | VAT: 10%' },
+      ],
+    },
+    fields: [
+      { key: 'cif_usd', section: 'Trị giá Hải quan', labelVi: 'Trị giá tính thuế CIF (USD)', labelEn: 'Customs CIF Value (USD)', matchType: 'numeric', expected: 21600, tolerance: 5, weight: 20, hintVi: 'FOB + Ocean Freight + Insurance.', errorExplanationVi: 'CIF = 20,000 + 1,500 + 100 = USD 21,600 (= 540,000,000 VND).' },
+      { key: 'duty_no_co', section: 'Tính Thuế (Không C/O)', labelVi: 'Thuế NK 5% (VND) khi không có C/O', labelEn: 'Import Duty w/o C/O (VND)', matchType: 'numeric', expected: 27000000, tolerance: 50000, weight: 20, hintVi: '540,000,000 VND × 5%.', errorExplanationVi: 'Trị giá CIF VND = 21,600 × 25,000 = 540,000,000. Thuế NK 5% = 27,000,000 VND.' },
+      { key: 'vat_no_co', section: 'Tính Thuế (Không C/O)', labelVi: 'Thuế GTGT 10% (VND) khi không có C/O', labelEn: 'Import VAT w/o C/O (VND)', matchType: 'numeric', expected: 56700000, tolerance: 50000, weight: 20, hintVi: '(CIF VND + Thuế NK) × 10%.', errorExplanationVi: 'VAT = (540,000,000 + 27,000,000) × 10% = 56,700,000 VND.' },
+      { key: 'duty_saving_cptpp', section: 'Tối ưu C/O CPTPP', labelVi: 'Tổng tiền thuế tiết kiệm được nếu có C/O CPTPP hợp lệ (VND)', labelEn: 'Total Tax Savings with CPTPP C/O (VND)', matchType: 'numeric', expected: 29700000, tolerance: 50000, weight: 15, hintVi: 'Tiết kiệm cả Thuế NK (27tr) lẫn phần VAT đánh trên Thuế NK (2.7tr)!', errorExplanationVi: 'Khi NK=0%, VAT giảm từ 56.7tr xuống 54tr → Tổng tiết kiệm = 27,000,000 + 2,700,000 = 29,700,000 VND.' },
+      { key: 'yellow_lane', section: 'Xử lý Phân luồng', labelVi: 'Quy trình chuẩn đối với tờ khai phân Luồng Vàng', labelEn: 'Yellow Lane Procedure', matchType: 'option', expected: 'Kiểm tra chi tiết hồ sơ chứng từ điện tử/giấy', weight: 15, hintVi: 'Xanh: miễn KT | Vàng: KT hồ sơ | Đỏ: KT hồ sơ + thực tế hàng hóa.', errorExplanationVi: 'Luồng Vàng yêu cầu công chức hải quan kiểm tra chi tiết hồ sơ chứng từ (miễn kiểm tra thực tế hàng hóa nếu không nghi vấn).' },
+      { key: 'customs_agency', section: 'Cơ cấu Tổ chức VN', labelVi: 'Tên cơ quan Hải quan cấp Bộ sau sắp xếp từ 01/03/2025 (QĐ 382/QĐ-BTC)', labelEn: 'Vietnam Customs Agency Name (2025)', matchType: 'option', expected: 'Cục Hải quan (Bộ Tài chính)', weight: 10, hintVi: 'Chuyển đổi mô hình từ Tổng cục Hải quan theo NĐ 29/2025/NĐ-CP.', errorExplanationVi: 'Từ 01/03/2025 theo NĐ 29/2025/NĐ-CP & QĐ 382/QĐ-BTC, cơ quan là Cục Hải quan trực thuộc Bộ Tài chính.' },
+    ],
+    hints: [
+      'Gợi ý 1: Nhớ quy đổi USD sang VND trước khi tính thuế: 21,600 × 25,000 = 540,000,000 VND.',
+      'Gợi ý 2: Thuế GTGT nhập khẩu luôn tính trên (Trị giá tính thuế CIF + Thuế NK + Thuế TTĐB/BVMT nếu có).',
+    ],
+    modelSolution: {
+      cif_usd: 21600,
+      duty_no_co: 27000000,
+      vat_no_co: 56700000,
+      duty_saving_cptpp: 29700000,
+      yellow_lane: 'Kiểm tra chi tiết hồ sơ chứng từ điện tử/giấy',
+      customs_agency: 'Cục Hải quan (Bộ Tài chính)',
+    },
+  },
+  {
+    slug: 'warehouse-wms-lab',
+    code: 'LAB-WMS-01',
+    labType: 'WAREHOUSE_WMS',
+    domain: 'Warehouse',
+    difficulty: 'INTERMEDIATE',
+    titleVi: 'Quản trị Kho WMS: Receiving, Put-away ABC/FEFO & Kiểm kê Lệch tồn',
+    titleEn: 'Warehouse Management (WMS) Operations Lab',
+    summaryVi: 'Vận hành kho phân phối thực phẩm & tiêu dùng: kiểm đếm hàng nhập vs ASN, gán vị trí Bin tối ưu theo phân loại ABC & lạnh, xuất kho theo chuẩn FEFO và xử lý chênh lệch kiểm kê Cycle Count.',
+    summaryEn: 'Simulate ASN receiving tally, ABC/temperature-zoned bin put-away, FEFO picking selection, and cycle count reconciliation.',
+    objectives: [
+      'Phát hiện chính xác số lượng thiếu/hỏng trong biên bản nhập kho (OS&D)',
+      'Gán SKU nhóm A (luân chuyển nhanh) gần cửa xuất hàng',
+      'Gán SKU bảo quản lạnh đúng khu vực Cold Zone',
+      'Chọn đúng lô xuất kho theo nguyên tắc FEFO (hết hạn trước xuất trước)',
+      'Tính chính xác tỷ lệ chính xác tồn kho (Inventory Record Accuracy – IRA)',
+    ],
+    prerequisitesVi: 'Đã học bài Quản trị Kho hàng (WMS, FIFO/FEFO, ABC & KPI).',
+    estimatedMinutes: 20,
+    passScore: 70,
+    xpReward: 110,
+    relatedLessonSlug: 'warehouse-wms-fifo-fefo',
+    orderIndex: 6,
+    inputData: {
+      asnTable: [
+        { sku: 'SKU-A01', name: 'Nước khoáng 500ml (Class A – Fast)', asnQty: 500, actualQty: 488, damaged: 4, tempZone: 'AMBIENT' },
+        { sku: 'SKU-C09', name: 'Sữa chua tiệt trùng (Cold 2–6°C)', asnQty: 200, actualQty: 200, damaged: 0, tempZone: 'COLD' },
+        { sku: 'SKU-B12', name: 'Bánh quy hộp thiếc (Class C – Slow)', asnQty: 150, actualQty: 150, damaged: 0, tempZone: 'AMBIENT' },
+      ],
+      bins: [
+        { code: 'A-01-01', zone: 'Fast Zone (Sát cửa xuất Dock)', temp: 'AMBIENT', status: 'EMPTY' },
+        { code: 'COLD-02-01', zone: 'Cold Room (2–6°C)', temp: 'COLD', status: 'EMPTY' },
+        { code: 'C-09-03', zone: 'High Bay Far Corner (Chậm)', temp: 'AMBIENT', status: 'EMPTY' },
+      ],
+      fefoLots: [
+        { lot: 'LOT-2409', expiry: '2027-02-15', qty: 80 },
+        { lot: 'LOT-2411', expiry: '2027-01-05', qty: 120 },
+        { lot: 'LOT-2412', expiry: '2027-06-30', qty: 150 },
+      ],
+    },
+    fields: [
+      { key: 'good_received_a01', section: 'Receiving & OS&D', labelVi: 'Số lượng hàng TỐT nhập kho SKU-A01 (thực nhận − hỏng)', labelEn: 'SKU-A01 Good Qty Put-away', matchType: 'numeric', expected: 484, tolerance: 0, weight: 20, hintVi: 'Thực nhận 488 trừ 4 thùng móp hỏng chuyển khu Hold/Damaged.', errorExplanationVi: '488 thực nhận − 4 hỏng = 484 thùng đạt chuẩn nhập kho khả dụng (lệch thiếu 12 + hỏng 4 = 16 cần lập OS&D report).' },
+      { key: 'bin_a01', section: 'Put-away Strategy', labelVi: 'Gán vị trí Bin cho SKU-A01 (Nhóm A)', labelEn: 'Put-away Bin for SKU-A01', matchType: 'option', expected: 'A-01-01', weight: 20, hintVi: 'Hàng nhóm A luân chuyển nhanh phải để gần cửa xuất.', errorExplanationVi: 'A-01-01 nằm sát Dispatch Dock, giúp giảm quãng đường di chuyển picking.' },
+      { key: 'bin_c09', section: 'Put-away Strategy', labelVi: 'Gán vị trí Bin cho SKU-C09 (Sữa chua lạnh)', labelEn: 'Put-away Bin for SKU-C09', matchType: 'option', expected: 'COLD-02-01', weight: 20, hintVi: 'Kiểm tra nhiệt độ bảo quản 2–6°C.', errorExplanationVi: 'Hàng nhạy cảm nhiệt độ bắt buộc gán kho lạnh COLD-02-01.' },
+      { key: 'fefo_first_lot', section: 'Picking (FEFO)', labelVi: 'Chọn Lot xuất kho ĐẦU TIÊN theo nguyên tắc FEFO', labelEn: 'First Lot to Pick (FEFO)', matchType: 'option', expected: 'LOT-2411 (HSD: 2027-01-05)', weight: 20, hintVi: 'FEFO = First Expired, First Out (không nhìn ngày nhập mà nhìn hạn sử dụng).', errorExplanationVi: 'LOT-2411 có HSD gần nhất (2027-01-05) nên phải xuất trước để tránh hết hạn.' },
+      { key: 'ira_pct', section: 'Cycle Count KPI', labelVi: 'Tỷ lệ chính xác tồn kho IRA (%) nếu đúng 95/100 SKU', labelEn: 'IRA (%)', matchType: 'numeric', expected: 95, tolerance: 0.5, weight: 20, hintVi: '(Số SKU khớp thực tế / Tổng số SKU kiểm kê) × 100.', errorExplanationVi: 'IRA = 95 / 100 = 95% (ngưỡng chuẩn thế giới thường hướng tới ≥99%).' },
+    ],
+    hints: [
+      'Gợi ý 1: Hàng hư hỏng (damaged) phải tách riêng sang khu Quarantine/Hold — tuyệt đối không nhập tồn khả dụng.',
+      'Gợi ý 2: Chú ý sự khác biệt giữa FIFO (vào trước ra trước) và FEFO (hết hạn trước ra trước).',
+    ],
+    modelSolution: {
+      good_received_a01: 484,
+      bin_a01: 'A-01-01',
+      bin_c09: 'COLD-02-01',
+      fefo_first_lot: 'LOT-2411 (HSD: 2027-01-05)',
+      ira_pct: 95,
+    },
+  },
+  {
+    slug: 'scm-planning-lab',
+    code: 'LAB-SCM-01',
+    labType: 'SCM_PLANNING',
+    domain: 'Supply Chain',
+    difficulty: 'ADVANCED',
+    titleVi: 'Hoạch định Tồn kho & Chuỗi cung ứng (EOQ, Safety Stock, ROP & MRP)',
+    titleEn: 'Supply Chain Inventory Optimization & MRP Lab',
+    summaryVi: 'Điều chỉnh biến số nhu cầu, chi phí đặt hàng, chi phí lưu kho và Lead Time để tính EOQ, Safety Stock, điểm đặt hàng lại (ROP) và lượng đặt hàng MRP ròng.',
+    summaryEn: 'Optimize inventory parameters using live EOQ, Safety Stock, Reorder Point, and MRP Net Requirement calculations.',
+    objectives: [
+      'Tính chính xác lượng đặt hàng kinh tế EOQ',
+      'Tính số lượng tồn kho an toàn (Safety Stock) cho mức phục vụ 95%',
+      'Xác định điểm đặt hàng lại (Reorder Point – ROP)',
+      'Tính nhu cầu ròng (Net Requirement) trong bảng hoạch định MRP',
+    ],
+    prerequisitesVi: 'Đã học bài Hoạch định Nhu cầu, EOQ, Safety Stock & MRP.',
+    estimatedMinutes: 25,
+    passScore: 70,
+    xpReward: 130,
+    relatedLessonSlug: 'demand-planning-eoq-mrp',
+    orderIndex: 7,
+    inputData: {
+      params: {
+        annualDemand: 10000,
+        orderCost: 50,
+        holdingCost: 4,
+        avgDailyDemand: 40,
+        leadTimeDays: 9,
+        demandStdDev: 8,
+        zScore: 1.65,
+        mrpGrossReq: 500,
+        mrpOnHand: 180,
+        mrpScheduledReceipt: 100,
+      },
+      summaryTable: [
+        { label: 'Nhu cầu năm (D)', value: '10,000 đơn vị/năm' },
+        { label: 'Chi phí mỗi lần đặt (S)', value: 'USD 50 / đơn hàng' },
+        { label: 'Chi phí lưu kho năm (H)', value: 'USD 4 / đơn vị / năm' },
+        { label: 'Nhu cầu ngày (d) · Lead time (L)', value: '40 đv/ngày · L = 9 ngày' },
+        { label: 'Độ lệch chuẩn σ_d · Z (95%)', value: 'σ_d = 8 đv · Z = 1.65' },
+        { label: 'Bài toán MRP tuần 4', value: 'Gross Req: 500 | On Hand: 180 | Scheduled Receipt: 100' },
+      ],
+    },
+    fields: [
+      { key: 'eoq', section: 'Mô hình EOQ', labelVi: 'Lượng đặt hàng kinh tế EOQ (đơn vị)', labelEn: 'EOQ (units)', matchType: 'numeric', expected: 500, tolerance: 2, weight: 25, hintVi: '√[(2 × 10,000 × 50) / 4].', errorExplanationVi: 'EOQ = √(1,000,000 / 4) = √250,000 = 500 đơn vị.' },
+      { key: 'orders_per_year', section: 'Mô hình EOQ', labelVi: 'Số lần đặt hàng tối ưu mỗi năm (D / EOQ)', labelEn: 'Orders per Year', matchType: 'numeric', expected: 20, tolerance: 0.5, weight: 15, hintVi: '10,000 / 500.', errorExplanationVi: 'D / EOQ = 10,000 / 500 = 20 lần/năm.' },
+      { key: 'safety_stock', section: 'Safety Stock & ROP', labelVi: 'Tồn kho an toàn SS = Z × σ_d × √L (làm tròn lên)', labelEn: 'Safety Stock (units)', matchType: 'numeric', expected: 40, tolerance: 1, weight: 25, hintVi: '1.65 × 8 × √9 = 1.65 × 8 × 3.', errorExplanationVi: 'SS = 1.65 × 8 × 3 = 39.6 ⇒ làm tròn lên 40 đơn vị.' },
+      { key: 'rop', section: 'Safety Stock & ROP', labelVi: 'Điểm đặt hàng lại ROP = (d × L) + SS', labelEn: 'Reorder Point (units)', matchType: 'numeric', expected: 400, tolerance: 2, weight: 20, hintVi: '(40 × 9) + 40.', errorExplanationVi: 'ROP = 360 + 40 = 400 đơn vị.' },
+      { key: 'mrp_net_req', section: 'Hoạch định MRP', labelVi: 'Nhu cầu ròng MRP Tuần 4 (Gross − On Hand − Scheduled Receipt)', labelEn: 'MRP Net Requirement', matchType: 'numeric', expected: 220, tolerance: 0, weight: 15, hintVi: '500 − 180 − 100.', errorExplanationVi: 'Net Requirement = 500 − 180 − 100 = 220 đơn vị cần đặt/sản xuất.' },
+    ],
+    hints: [
+      'Gợi ý 1: Với công cụ biểu đồ tương tác bên phải, thay đổi D, S, H và quan sát điểm giao nhau giữa Ordering Cost và Holding Cost — chính là EOQ!',
+      'Gợi ý 2: √9 = 3 nên Safety Stock rất dễ nhẩm: 1.65 × 24 = 39.6 → 40.',
+    ],
+    modelSolution: {
+      eoq: 500,
+      orders_per_year: 20,
+      safety_stock: 40,
+      rop: 400,
+      mrp_net_req: 220,
+    },
+  },
+  {
+    slug: 'transport-tms-lab',
+    code: 'LAB-TMS-01',
+    labType: 'TRANSPORT_TMS',
+    domain: 'Transportation',
+    difficulty: 'INTERMEDIATE',
+    titleVi: 'Điều phối Vận tải & Tối ưu Đội xe (TMS Dispatch, Route & OTIF)',
+    titleEn: 'Transportation Management & Fleet Dispatch Lab',
+    summaryVi: 'Nhận 3 đơn hàng nội địa khu vực TP.HCM – Bình Dương – Đồng Nai. Điều phối vào đúng tải trọng xe, tối ưu chi phí vận hành/km và tính chỉ số OTIF thực tế.',
+    summaryEn: 'Assign orders to fleet vehicles respecting weight/CBM limits, minimize cost/km, and compute OTIF delivery KPI.',
+    objectives: [
+      'Gán đúng loại xe tải cho từng đơn hàng không quá tải trọng và CBM',
+      'Tính chính xác chi phí vận chuyển tuyến đường',
+      'Tính chỉ số giao hàng đúng hạn – đủ lượng (OTIF %)',
+    ],
+    prerequisitesVi: 'Đã học bài Quản trị Vận tải & TMS.',
+    estimatedMinutes: 20,
+    passScore: 70,
+    xpReward: 100,
+    relatedLessonSlug: 'transport-tms-multimodal-otif',
+    orderIndex: 8,
+    inputData: {
+      orders: [
+        { id: 'DO-101', route: 'Bình Dương → Cát Lái', weightKg: 4200, cbm: 18, sla: '08:00–11:00' },
+        { id: 'DO-102', route: 'Quận 7 → Thủ Đức (Nội thành)', weightKg: 1200, cbm: 6, sla: '09:00–12:00' },
+        { id: 'DO-103', route: 'Đồng Nai → ICD Sóng Thần (Gấp)', weightKg: 6800, cbm: 26, sla: '10:00–14:00' },
+      ],
+      fleet: [
+        { truck: 'Truck 1.5T (Cấm tải nhẹ)', maxKg: 1500, maxCbm: 8, costPerKm: 12000 },
+        { truck: 'Truck 5T', maxKg: 5000, maxCbm: 22, costPerKm: 20000 },
+        { truck: 'Truck 8T', maxKg: 8000, maxCbm: 32, costPerKm: 26000 },
+      ],
+    },
+    fields: [
+      { key: 'assign_do101', section: 'Điều phối Xe', labelVi: 'Chọn xe cho DO-101 (4,200 kg / 18 CBM)', labelEn: 'Vehicle for DO-101', matchType: 'option', expected: 'Truck 5T', weight: 25, hintVi: 'Tránh quá tải và tránh lãng phí xe quá lớn.', errorExplanationVi: 'DO-101 nặng 4.2T / 18 CBM vừa khít xe Truck 5T (hệ số lấp đầy ~84%).' },
+      { key: 'assign_do102', section: 'Điều phối Xe', labelVi: 'Chọn xe cho DO-102 nội thành (1,200 kg / 6 CBM)', labelEn: 'Vehicle for DO-102', matchType: 'option', expected: 'Truck 1.5T', weight: 20, hintVi: 'Ưu tiên xe nhỏ đi nội thành TP.HCM tuân thủ giờ cấm tải.', errorExplanationVi: 'DO-102 nặng 1.2T / 6 CBM phù hợp Truck 1.5T linh hoạt nội thành.' },
+      { key: 'assign_do103', section: 'Điều phối Xe', labelVi: 'Chọn xe cho DO-103 (6,800 kg / 26 CBM)', labelEn: 'Vehicle for DO-103', matchType: 'option', expected: 'Truck 8T', weight: 25, hintVi: 'Xe 5T bị quá tải!', errorExplanationVi: '6.8T / 26 CBM vượt giới hạn xe 5T nên bắt buộc điều Truck 8T.' },
+      { key: 'route_cost', section: 'Chi phí Tuyến', labelVi: 'Tổng chi phí chuyến Truck 8T chạy 45 km (VND, giá 26,000đ/km)', labelEn: 'Truck 8T Trip Cost (VND)', matchType: 'numeric', expected: 1170000, tolerance: 5000, weight: 15, hintVi: '45 km × 26,000 VND.', errorExplanationVi: '45 × 26,000 = 1,170,000 VND.' },
+      { key: 'otif_score', section: 'KPI OTIF', labelVi: 'OTIF (%) khi 19/20 đơn đúng giờ và 18/20 đơn đủ số lượng (giả sử 2 đơn trễ & thiếu khác nhau ⇒ 16 đơn đạt cả hai)', labelEn: 'OTIF (%)', matchType: 'numeric', expected: 80, tolerance: 1, weight: 15, hintVi: 'OTIF = (Số đơn ĐỒNG THỜI On-Time & In-Full / Tổng số đơn) × 100.', errorExplanationVi: '16 / 20 đơn đạt cả On-Time & In-Full ⇒ OTIF = 80%.' },
+    ],
+    hints: [
+      'Gợi ý 1: Luôn kiểm tra đồng thời 2 điều kiện ràng buộc: Trọng lượng (kg) VÀ Thể tích (CBM).',
+      'Gợi ý 2: OTIF không phải trung bình cộng của On-Time và In-Full mà là giao của 2 tập (đơn vừa đúng giờ vừa đủ lượng).',
+    ],
+    modelSolution: {
+      assign_do101: 'Truck 5T',
+      assign_do102: 'Truck 1.5T',
+      assign_do103: 'Truck 8T',
+      route_cost: 1170000,
+      otif_score: 80,
+    },
+  },
+  {
+    slug: 'enterprise-3pl-capstone-lab',
+    code: 'LAB-CAP-01',
+    labType: 'ENTERPRISE_CAPSTONE',
+    domain: 'Freight Forwarding',
+    difficulty: 'ADVANCED',
+    titleVi: 'Lab Tổng hợp Doanh nghiệp 3PL: Điều hành Trọn gói Lô hàng Quốc tế',
+    titleEn: 'Integrated 3PL Enterprise Capstone Simulation',
+    summaryVi: 'Phòng thực hành liên kết dữ liệu xuyên suốt 5 bộ phận của doanh nghiệp 3PL: (1) Báo giá FOB/CIF → (2) Booking & VGM → (3) Chứng từ Invoice/B/L → (4) Thông quan Hải quan → (5) Giao hàng & Quyết toán lợi nhuận.',
+    summaryEn: 'End-to-end connected 3PL simulation spanning Quotation, Booking/VGM, Export Docs, Customs, and P&L settlement.',
+    objectives: [
+      'Liên kết chính xác dữ liệu chi phí từ báo giá sang lợi nhuận thực tế (GP)',
+      'Kiểm soát tính nhất quán dữ liệu giữa VGM, Packing List và Bill of Lading',
+      'Xác nhận đúng chứng từ bắt buộc cho điều kiện CIF + L/C',
+      'Tính chính xác lợi nhuận gộp (Gross Profit) của lô hàng 3PL',
+    ],
+    prerequisitesVi: 'Khuyến nghị hoàn thành trước các lab Documentation, Quotation, Ocean Ops & Customs.',
+    estimatedMinutes: 35,
+    passScore: 75,
+    xpReward: 200,
+    relatedLessonSlug: 'ocean-freight-fcl-lcl-bl',
+    orderIndex: 9,
+    inputData: {
+      scenarioEmail: {
+        from: 'director@logimaster3pl.vn',
+        subject: 'PROJECT CAPSTONE: 1×40\'HC Garment Export VNSGN → NLRTM (Rotterdam)',
+        body: 'Bạn phụ trách xuyên suốt lô hàng 1×40\'HC hàng may mặc xuất khẩu sang Rotterdam (Hà Lan) theo điều kiện CIF Rotterdam. Hàng 1,000 thùng (tổng GW 12,000 kg, Tare container 40\'HC là 3,750 kg). Doanh thu báo khách (Selling Rate All-in CIF): USD 3,850. Giá vốn mua từ hãng tàu & dịch vụ (Buying Cost): Ocean Freight $2,400 + Origin Local/Trucking $450 + Customs & C/O $120 + Marine Insurance (ICC C) $80.',
+      },
+      summaryTable: [
+        { label: 'Route & Term', value: 'Cat Lai (VNSGN) → Rotterdam (NLRTM) · CIF Incoterms® 2020' },
+        { label: 'Cargo & Container', value: '1×40\'HC · 1,000 ctns · GW 12,000 kg · Tare 3,750 kg' },
+        { label: 'Selling Rate', value: 'USD 3,850 (All-in)' },
+        { label: 'Buying Costs', value: 'O/F $2,400 + Origin $450 + Customs/CO $120 + Ins $80' },
+      ],
+    },
+    fields: [
+      { key: 'stage1_buying_total', section: '1. Báo giá & Giá vốn', labelVi: 'Tổng giá vốn (Total Buying Cost – USD)', labelEn: 'Total Buying Cost (USD)', matchType: 'numeric', expected: 3050, tolerance: 2, weight: 20, hintVi: '2,400 + 450 + 120 + 80.', errorExplanationVi: 'Tổng Buying Cost = $3,050.' },
+      { key: 'stage2_vgm', section: '2. Booking & VGM', labelVi: 'Khai báo SOLAS VGM (kg) cho cont 40\'HC', labelEn: 'SOLAS VGM (kg)', matchType: 'numeric', expected: 15750, tolerance: 1, weight: 20, hintVi: 'GW hàng (12,000 kg) + Tare 40\'HC (3,750 kg).', errorExplanationVi: 'VGM = 12,000 + 3,750 = 15,750 kg.' },
+      { key: 'stage3_ins_clause', section: '3. Bảo hiểm & Chứng từ', labelVi: 'Mức bảo hiểm tối thiểu mặc định của điều kiện CIF (Incoterms® 2020)', labelEn: 'Default CIF Insurance Level', matchType: 'option', expected: 'ICC (C)', weight: 20, hintVi: 'Khác với CIP (mặc định ICC A), CIF giữ nguyên tối thiểu nào?', errorExplanationVi: 'Theo Incoterms® 2020, CIF bắt buộc mức bảo hiểm tối thiểu ICC (C), còn CIP nâng lên ICC (A).' },
+      { key: 'stage4_co_form', section: '4. Hải quan & EVFTA', labelVi: 'Chứng nhận xuất xứ ưu đãi EVFTA đi Hà Lan', labelEn: 'EU EVFTA Origin Cert', matchType: 'option', expected: 'EUR.1', weight: 15, hintVi: 'Hà Lan là thành viên Liên minh châu Âu (EU).', errorExplanationVi: 'Lô hàng xuất khẩu sang Hà Lan (EU) hưởng EVFTA dùng C/O Form EUR.1.' },
+      { key: 'stage5_gross_profit', section: '5. Quyết toán Lợi nhuận (P&L)', labelVi: 'Lợi nhuận gộp (Gross Profit = Selling − Buying, USD)', labelEn: 'Gross Profit (USD)', matchType: 'numeric', expected: 800, tolerance: 2, weight: 25, hintVi: '3,850 − 3,050.', errorExplanationVi: 'Gross Profit = $3,850 − $3,050 = $800 (~20.8% margin).' },
+    ],
+    hints: [
+      'Gợi ý 1: Cộng đúng 4 khoản chi phí đầu vào: $2,400 + $450 + $120 + $80 = $3,050.',
+      'Gợi ý 2: Nhớ điểm bẫy kinh điển của Incoterms® 2020: CIF → ICC (C), CIP → ICC (A)!',
+    ],
+    modelSolution: {
+      stage1_buying_total: 3050,
+      stage2_vgm: 15750,
+      stage3_ins_clause: 'ICC (C)',
+      stage4_co_form: 'EUR.1',
+      stage5_gross_profit: 800,
+    },
+  },
+];
