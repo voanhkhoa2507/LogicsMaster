@@ -9,12 +9,15 @@
     "start": "next start",
     "lint": "next lint",
     "db:seed": "tsx prisma/seed.ts",
+    "firebase:seed-auth": "tsx scripts/seed-firebase-auth.ts",
+    "firebase:deploy": "npm run build && firebase deploy --only hosting,firestore:rules",
     "firebase:encode-key": "node scripts/encode-firebase-key.mjs",
     "verify:mvp": "node scripts/verify-mvp.mjs"
   },
   "dependencies": {
     "bcryptjs": "2.4.3",
     "clsx": "2.1.1",
+    "firebase": "^13.5.1",
     "firebase-admin": "^13.0.2",
     "jose": "5.9.6",
     "lucide-react": "0.475.0",

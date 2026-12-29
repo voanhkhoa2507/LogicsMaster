@@ -1,39 +1,24 @@
+'use client';
+
+import React from 'react';
 import Link from 'next/link';
 import { ClipboardCheck, Clock, ArrowRight, CheckCircle2, XCircle, PlayCircle } from 'lucide-react';
-import { prisma } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
 import { AppShell } from '@/components/layout/AppShell';
 import { CustomPracticeBuilder } from '@/components/exams/CustomPracticeBuilder';
+import { useAuth } from '@/context/AuthContext';
+import { EXAM_BY_ID } from '@/lib/curriculum';
 import { formatDateVi } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
-
-export default async function ExamsPage() {
-  const [user, exams, totalQuestions] = await Promise.all([
-    getCurrentUser(),
-    prisma.exam.findMany({
-      where: { isPublished: true },
-      orderBy: { createdAt: 'asc' },
-      include: { _count: { select: { questions: true } } },
-    }),
-    prisma.question.count(),
-  ]);
-
-  const attempts = user
-    ? await prisma.examAttempt.findMany({
-        where: { userId: user.id },
-        include: { exam: true },
-        orderBy: { startedAt: 'desc' },
-        take: 20,
-      })
-    : [];
+export default function ExamsPage() {
+  const { user, navUser, allExams, allQuestions, examAttempts } = useAuth();
+  const exams = allExams.filter((e) => e.isPublished);
 
   return (
-    <AppShell user={user} pageTitle="Trung tâm Thi thử & Ngân hàng Câu hỏi">
+    <AppShell user={navUser} pageTitle="Trung tâm Thi thử & Ngân hàng Câu hỏi">
       <div className="space-y-6">
         <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-[#0e3f52] p-6 text-white">
           <span className="badge bg-teal-500/20 text-teal-300 border border-teal-400/30 mb-2">
-            Exam Simulation Engine · {totalQuestions} câu hỏi song ngữ (10 định dạng)
+            Exam Simulation Engine · {allQuestions.length} câu hỏi song ngữ (10 định dạng)
           </span>
           <h1 className="text-2xl font-extrabold">Trung tâm Thi thử (Exam Center)</h1>
           <p className="text-sm text-slate-300 mt-1 max-w-3xl">
@@ -41,10 +26,8 @@ export default async function ExamsPage() {
           </p>
         </div>
 
-        {/* Custom Practice Builder */}
         <CustomPracticeBuilder loggedIn={Boolean(user)} />
 
-        {/* Curated Exam Cards */}
         <div className="space-y-3">
           <h2 className="text-lg font-extrabold text-navy-900 dark:text-white">
             Đề thi Tổng hợp &amp; Mô phỏng ({exams.length})
@@ -75,7 +58,7 @@ export default async function ExamsPage() {
 
                 <div className="mt-4 pt-3 border-t border-slate-100 dark:border-[#1e314b] flex items-center justify-between text-xs">
                   <span className="font-mono text-slate-500 flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" /> {ex.timeLimitMinutes}m · {ex._count.questions} câu
+                    <Clock className="h-3.5 w-3.5" /> {ex.timeLimitMinutes}m · {ex.questionIds.length} câu
                   </span>
                   <span className="inline-flex items-center gap-1 font-bold text-teal-600">
                     <ClipboardCheck className="h-3.5 w-3.5" /> Vào thi <ArrowRight className="h-3.5 w-3.5" />
@@ -86,13 +69,12 @@ export default async function ExamsPage() {
           </div>
         </div>
 
-        {/* Attempt History */}
         {user && (
           <div className="card-surface overflow-hidden">
             <div className="px-5 py-3.5 border-b border-slate-200 dark:border-[#1e314b]">
               <h2 className="text-sm font-bold text-navy-900 dark:text-white">Lịch sử Thi &amp; Luyện tập của bạn</h2>
             </div>
-            {attempts.length === 0 ? (
+            {examAttempts.length === 0 ? (
               <div className="p-6 text-center text-xs text-slate-500">Bạn chưa có lượt thi nào. Chọn một đề ở trên để bắt đầu!</div>
             ) : (
               <div className="overflow-x-auto">
@@ -108,38 +90,39 @@ export default async function ExamsPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-[#1e314b]">
-                    {attempts.map((a) => (
-                      <tr key={a.id}>
-                        <td className="p-3 font-semibold text-navy-900 dark:text-white">
-                          {a.exam?.titleVi || a.customTitle || 'Phiên luyện'}
-                        </td>
-                        <td className="p-3 font-mono text-[11px]">{a.mode}</td>
-                        <td className="p-3 text-slate-500">{formatDateVi(a.startedAt)}</td>
-                        <td className="p-3 font-mono font-bold">
-                          {a.status === 'SUBMITTED' ? `${a.scorePercent}% (${a.earnedPoints}/${a.totalPoints})` : '—'}
-                        </td>
-                        <td className="p-3">
-                          {a.status === 'IN_PROGRESS' ? (
-                            <span className="badge bg-amber-100 text-amber-800">Đang làm dở</span>
-                          ) : a.passed ? (
-                            <span className="badge bg-emerald-100 text-emerald-800"><CheckCircle2 className="h-3 w-3" /> Đạt</span>
-                          ) : (
-                            <span className="badge bg-rose-100 text-rose-800"><XCircle className="h-3 w-3" /> Chưa đạt</span>
-                          )}
-                        </td>
-                        <td className="p-3 text-right">
-                          {a.status === 'IN_PROGRESS' ? (
-                            <Link href={`/exams/attempts/${a.id}/take`} className="inline-flex items-center gap-1 font-semibold text-signal-600 hover:underline">
-                              <PlayCircle className="h-3.5 w-3.5" /> Tiếp tục
-                            </Link>
-                          ) : (
-                            <Link href={`/exams/attempts/${a.id}`} className="font-semibold text-teal-600 hover:underline">
-                              Xem chi tiết →
-                            </Link>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
+                    {examAttempts.slice(0, 20).map((a) => {
+                      const examTitle = (a.examId ? EXAM_BY_ID.get(a.examId)?.titleVi : null) || a.customTitle || 'Phiên luyện';
+                      return (
+                        <tr key={a.id}>
+                          <td className="p-3 font-semibold text-navy-900 dark:text-white">{examTitle}</td>
+                          <td className="p-3 font-mono text-[11px]">{a.mode}</td>
+                          <td className="p-3 text-slate-500">{formatDateVi(a.startedAt)}</td>
+                          <td className="p-3 font-mono font-bold">
+                            {a.status !== 'IN_PROGRESS' ? `${a.scorePercent}% (${a.earnedPoints}/${a.totalPoints})` : '—'}
+                          </td>
+                          <td className="p-3">
+                            {a.status === 'IN_PROGRESS' ? (
+                              <span className="badge bg-amber-100 text-amber-800">Đang làm dở</span>
+                            ) : a.passed ? (
+                              <span className="badge bg-emerald-100 text-emerald-800"><CheckCircle2 className="h-3 w-3" /> Đạt</span>
+                            ) : (
+                              <span className="badge bg-rose-100 text-rose-800"><XCircle className="h-3 w-3" /> Chưa đạt</span>
+                            )}
+                          </td>
+                          <td className="p-3 text-right">
+                            {a.status === 'IN_PROGRESS' ? (
+                              <Link href={`/exams/take?id=${encodeURIComponent(a.id)}`} className="inline-flex items-center gap-1 font-semibold text-signal-600 hover:underline">
+                                <PlayCircle className="h-3.5 w-3.5" /> Tiếp tục
+                              </Link>
+                            ) : (
+                              <Link href={`/exams/result?id=${encodeURIComponent(a.id)}`} className="font-semibold text-teal-600 hover:underline">
+                                Xem chi tiết →
+                              </Link>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>

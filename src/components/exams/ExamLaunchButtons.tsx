@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ShieldAlert, Play, BookOpenCheck } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { startExamAttempt } from '@/lib/client-store';
 
 export function ExamLaunchButtons({
   slug,
@@ -14,25 +16,23 @@ export function ExamLaunchButtons({
   activeAttemptId: string | null;
 }) {
   const router = useRouter();
+  const { user, examOverrides, examAttempts, upsertExamAttemptLocal } = useAuth();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
-  async function launch(mode: 'PRACTICE' | 'SIMULATION', resumeIfExists: boolean) {
-    if (!loggedIn) {
+  async function launch(mode: 'PRACTICE' | 'SIMULATION') {
+    if (!loggedIn || !user) {
       router.push('/login');
       return;
     }
     setLoading(true);
     setError('');
     try {
-      const res = await fetch(`/api/exams/${slug}/start`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, resumeIfExists }),
-      });
-      const data = await res.json();
-      if (!res.ok) setError(data.error || 'Không thể bắt đầu bài thi.');
-      else router.push(`/exams/attempts/${data.attemptId}/take`);
+      const attempt = await startExamAttempt(user.id, slug, mode, examOverrides, examAttempts);
+      upsertExamAttemptLocal(attempt);
+      router.push(`/exams/take?id=${encodeURIComponent(attempt.id)}`);
+    } catch (e: unknown) {
+      setError((e as Error)?.message || 'Không thể bắt đầu bài thi.');
     } finally {
       setLoading(false);
     }
@@ -46,7 +46,7 @@ export function ExamLaunchButtons({
       <div className="flex flex-wrap gap-3">
         {activeAttemptId && (
           <button
-            onClick={() => router.push(`/exams/attempts/${activeAttemptId}/take`)}
+            onClick={() => router.push(`/exams/take?id=${encodeURIComponent(activeAttemptId)}`)}
             className="inline-flex items-center gap-2 rounded-lg bg-signal-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-signal-700"
           >
             <Play className="h-4 w-4" /> Tiếp tục bài thi đang làm dở
@@ -54,7 +54,7 @@ export function ExamLaunchButtons({
         )}
         <button
           disabled={loading}
-          onClick={() => launch('SIMULATION', false)}
+          onClick={() => launch('SIMULATION')}
           className="btn-primary px-5 py-2.5"
         >
           <ShieldAlert className="h-4 w-4" />
@@ -62,7 +62,7 @@ export function ExamLaunchButtons({
         </button>
         <button
           disabled={loading}
-          onClick={() => launch('PRACTICE', false)}
+          onClick={() => launch('PRACTICE')}
           className="btn-secondary px-5 py-2.5"
         >
           <BookOpenCheck className="h-4 w-4" />

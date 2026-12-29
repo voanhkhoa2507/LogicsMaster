@@ -18,6 +18,13 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { LogisticsDiagram } from '@/components/diagrams/LogisticsDiagram';
+import { useAuth } from '@/context/AuthContext';
+import {
+  saveLessonProgress,
+  toggleLessonBookmark,
+  saveLessonNote,
+  submitFlashcardReview,
+} from '@/lib/client-store';
 
 interface LessonClientProps {
   lesson: {
@@ -62,6 +69,15 @@ export function LessonReaderClient({
   loggedIn,
 }: LessonClientProps) {
   const router = useRouter();
+  const {
+    user,
+    lessonProgress,
+    flashcardReviews,
+    upsertProgressLocal,
+    toggleBookmarkLocal,
+    upsertNoteLocal,
+    upsertFlashcardLocal,
+  } = useAuth();
   const [completed, setCompleted] = useState(initialCompleted);
   const [bookmarked, setBookmarked] = useState(initialBookmarked);
   const [note, setNote] = useState(initialNote);
@@ -75,25 +91,24 @@ export function LessonReaderClient({
   const [sideTab, setSideTab] = useState<'TERMS' | 'NOTES' | 'MINDMAP'>('TERMS');
 
   async function toggleComplete() {
-    if (!loggedIn) {
+    if (!loggedIn || !user) {
       router.push('/login');
       return;
     }
     setSavingComplete(true);
     try {
       const score = computeInlineQuizScore();
-      const res = await fetch(`/api/lessons/${lesson.slug}/progress`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'COMPLETED', quizScore: score }),
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setCompleted(true);
-        if (data.xpAwarded > 0) {
-          setXpBanner(`Chúc mừng! Bạn nhận được +${data.xpAwarded} XP.`);
-        }
-        router.refresh();
+      const existing = lessonProgress.find((p) => p.lessonId === lesson.id) || null;
+      const res = await saveLessonProgress(
+        user.id,
+        lesson.slug,
+        { status: 'COMPLETED', quizScore: score },
+        existing
+      );
+      upsertProgressLocal(res.item, res.xpAwarded, res.newBadge);
+      setCompleted(true);
+      if (res.xpAwarded > 0) {
+        setXpBanner(`Chúc mừng! Bạn nhận được +${res.xpAwarded} XP.`);
       }
     } finally {
       setSavingComplete(false);
@@ -101,48 +116,50 @@ export function LessonReaderClient({
   }
 
   async function toggleBookmark() {
-    if (!loggedIn) {
+    if (!loggedIn || !user) {
       router.push('/login');
       return;
     }
-    const res = await fetch(`/api/lessons/${lesson.slug}/bookmark`, { method: 'POST' });
-    const data = await res.json();
-    if (res.ok) setBookmarked(Boolean(data.bookmarked));
+    const res = await toggleLessonBookmark(user.id, lesson.slug, bookmarked);
+    toggleBookmarkLocal(lesson.id, res.bookmarked, res.item);
+    setBookmarked(res.bookmarked);
   }
 
   async function saveNote() {
-    if (!loggedIn) {
+    if (!loggedIn || !user) {
       router.push('/login');
       return;
     }
     setNoteSavedMsg('Đang lưu...');
-    const res = await fetch(`/api/lessons/${lesson.slug}/note`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: note }),
-    });
-    if (res.ok) setNoteSavedMsg('✓ Đã lưu ghi chú vào tài khoản!');
-    else setNoteSavedMsg('Lỗi khi lưu ghi chú.');
+    try {
+      const item = await saveLessonNote(user.id, lesson.slug, note);
+      upsertNoteLocal(item);
+      setNoteSavedMsg('✓ Đã lưu ghi chú vào tài khoản!');
+    } catch {
+      setNoteSavedMsg('Lỗi khi lưu ghi chú.');
+    }
   }
 
   async function addFlashcard(term: { en: string; vi: string; desc: string }) {
-    if (!loggedIn) {
+    if (!loggedIn || !user) {
       router.push('/login');
       return;
     }
-    const res = await fetch('/api/flashcards/review', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'ADD',
+    const existing = flashcardReviews.find((f) => f.termEn === term.en && f.lessonId === lesson.id) || null;
+    const item = await submitFlashcardReview(
+      user.id,
+      {
+        lessonId: lesson.id,
+        termKey: term.en,
         termEn: term.en,
         termVi: term.vi,
-        definitionVi: term.desc,
-        domain: lesson.domain,
-        lessonSlug: lesson.slug,
-      }),
-    });
-    if (res.ok) setAddedCards((prev) => ({ ...prev, [term.en]: true }));
+        definition: term.desc,
+        quality: 3,
+      },
+      existing
+    );
+    upsertFlashcardLocal(item);
+    setAddedCards((prev) => ({ ...prev, [term.en]: true }));
   }
 
   function computeInlineQuizScore(): number | undefined {

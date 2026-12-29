@@ -1,4 +1,4 @@
-import { prisma } from './db';
+import { STATIC_LESSONS } from './curriculum';
 import { normalizeText, safeJsonParse } from './utils';
 
 export type AIPersona = 'TUTOR' | 'SHIPPER' | 'CARRIER' | 'SUPPLIER' | 'CUSTOMS';
@@ -25,13 +25,15 @@ const PERSONA_SCENARIOS: Record<
         match: ['fob', 'cif', 'incoterm', 'bao hiem', 'insurance'],
         reply:
           'Rất rõ ràng! Nếu chọn CIF Hamburg theo Incoterms® 2020 thì bên bạn sẽ đặt booking, trả cước biển và mua bảo hiểm tối thiểu ICC (C), nhưng rủi ro vẫn chuyển sang người mua khi hàng xếp lên tàu tại Cát Lái đúng không? Cho tôi hỏi thêm bạn cần những thông tin gì để báo giá chính xác?',
-        coach: 'Điểm cộng: Bạn đã phân biệt đúng điểm chuyển rủi ro & chi phí giữa FOB và CIF. Bước tiếp theo: hỏi Cargo Ready Date, loại container (20\'GP hay 40\'GP), số bao/quy cách, HS Code & phụ phí DEM/DET.',
+        coach:
+          'Điểm cộng: Bạn đã phân biệt đúng điểm chuyển rủi ro & chi phí giữa FOB và CIF. Bước tiếp theo: hỏi Cargo Ready Date, loại container (20\'GP hay 40\'GP), số bao/quy cách, HS Code & phụ phí DEM/DET.',
       },
       {
         match: ['cbm', 'container', '20', '40', 'ready', 'hs', 'kich thuoc', 'dong goi'],
         reply:
           'Cảm ơn bạn hỏi kỹ! Hàng đóng 300 bao × 60 kg = 18 MT, thể tích khoảng 25.5 CBM, HS Code 0901.11.90, Cargo Ready Date là 15 ngày tới. Với hàng này tôi nên đi 1 cont 20\'GP thường hay cần lót giấy Kraft hút ẩm? Gửi tôi cấu trúc báo giá gồm Ocean Freight và Local Charges nhé.',
-        coach: 'Tốt! Với 18 MT / 25.5 CBM, 1×20\'GP kèm gói hút ẩm / giấy Kraft (ngừa đổ mồ hôi container) là lựa chọn tối ưu. Đừng quên nêu rõ hiệu lực báo giá (Validity) và số ngày Free DEM/DET.',
+        coach:
+          'Tốt! Với 18 MT / 25.5 CBM, 1×20\'GP kèm gói hút ẩm / giấy Kraft (ngừa đổ mồ hôi container) là lựa chọn tối ưu. Đừng quên nêu rõ hiệu lực báo giá (Validity) và số ngày Free DEM/DET.',
       },
     ],
   },
@@ -44,13 +46,15 @@ const PERSONA_SCENARIOS: Record<
         match: ['blank', 'delay', 'schedule', 'doi tau', 'vessel', 'space', 'booking'],
         reply:
           'Xác nhận hiện tàu gốc đã bị cut-run (Blank Sailing). Chúng tôi có 2 phương án thay thế: (A) Feeder sớm qua Singapore kết nối tàu mẹ (ETD +3 ngày, phụ thu $150/cont) hoặc (B) Chờ chuyến trực tiếp tuần kế tiếp (ETD +7 ngày, giữ nguyên cước). Bạn ưu tiên phương án nào và xác nhận lại Closing Time/VGM nhé?',
-        coach: 'Khi xử lý Blank Sailing: luôn đối chiếu Closing Time, Cut-off VGM/SI, hạn L/C (Latest Shipment Date) và xin phê duyệt chi phí phát sinh từ khách hàng bằng văn bản trước khi confirm.',
+        coach:
+          'Khi xử lý Blank Sailing: luôn đối chiếu Closing Time, Cut-off VGM/SI, hạn L/C (Latest Shipment Date) và xin phê duyệt chi phí phát sinh từ khách hàng bằng văn bản trước khi confirm.',
       },
       {
         match: ['dem', 'det', 'free time', 'storage', 'luu bai', 'luu cont'],
         reply:
           'Hiện Free Time tiêu chuẩn tại cảng đích là 7 ngày DEM và 7 ngày DET combined. Nếu khách cần xin 14 ngày combined để kịp thủ tục nhập khẩu, bạn gửi lý do + volume cam kết để chúng tôi trình Pricing xin duyệt.',
-        coach: 'Nắm vững khái niệm DEM (tại bãi cảng) vs DET (ngoài cảng) vs Storage (lưu bãi cảng) giúp bạn tránh khiếu nại phụ phí cho khách hàng.',
+        coach:
+          'Nắm vững khái niệm DEM (tại bãi cảng) vs DET (ngoài cảng) vs Storage (lưu bãi cảng) giúp bạn tránh khiếu nại phụ phí cho khách hàng.',
       },
     ],
   },
@@ -63,7 +67,8 @@ const PERSONA_SCENARIOS: Record<
         match: ['split', 'tach lo', 'air', 'sea', 'lead time', 'partial', 'giao mot phan'],
         reply:
           'Split shipment works for us! We can air-freight 400 urgent units in 5 days to protect your production line, and ship the remaining 1,600 units by sea LCL/FCL. Please confirm if you accept the revised unit price or want to discuss Incoterms (FCA vs EXW).',
-        coach: 'Chiến lược tối ưu chuỗi cung ứng: Split Shipment (kết hợp Air cho phần khẩn cấp + Sea cho phần còn lại) giúp cân bằng chi phí Total Landed Cost và tránh dừng dây chuyền (Line-down).',
+        coach:
+          'Chiến lược tối ưu chuỗi cung ứng: Split Shipment (kết hợp Air cho phần khẩn cấp + Sea cho phần còn lại) giúp cân bằng chi phí Total Landed Cost và tránh dừng dây chuyền (Line-down).',
       },
     ],
   },
@@ -76,39 +81,29 @@ const PERSONA_SCENARIOS: Record<
         match: ['luong do', 'luong vang', 'hs', 'c/o', 'phan luong', 'co'],
         reply:
           'Lưu ý nguyên tắc: Với tờ khai phân luồng Vàng, bạn kiểm tra tính đồng nhất giữa Invoice, Packing List, B/L và C/O (đặc biệt tiêu chí xuất xứ & mã HS 6 số đầu). Nếu luồng Đỏ, doanh nghiệp cần phối hợp xuất trình hàng hóa kiểm tra thực tế và giải trình chênh lệch (nếu có). Lưu ý luôn kiểm tra văn bản sửa đổi mới nhất từ Cục Hải quan trước khi khai thực tế!',
-        coach: 'Mọi tình huống hải quan trên LogiMaster đều mang tính đào tạo mô phỏng — không kết nối VNACCS/VCIS thật.',
+        coach:
+          'Mọi tình huống hải quan trên LogiMaster đều mang tính đào tạo mô phỏng — không kết nối VNACCS/VCIS thật.',
       },
     ],
   },
 };
 
 export async function generateAIChatResponse(params: {
-  userId: string;
   message: string;
   persona: AIPersona;
-  history?: Array<{ role: 'user' | 'assistant'; content: string }>;
+  activeSimExam?: { id: string; title: string; expiresAt: string } | null;
 }): Promise<AIChatResponse> {
-  const { userId, message, persona } = params;
+  const { message, persona, activeSimExam } = params;
 
-  // 1. STRICT EXAM INTEGRITY LOCKDOWN (Never reveal answers during active simulation exam!)
-  const activeSimExam = await prisma.examAttempt.findFirst({
-    where: {
-      userId,
-      mode: 'SIMULATION',
-      status: 'IN_PROGRESS',
-      expiresAt: { gt: new Date() },
-    },
-    include: { exam: true },
-  });
-
-  if (activeSimExam) {
+  // 1. STRICT EXAM INTEGRITY LOCKDOWN
+  if (activeSimExam && new Date(activeSimExam.expiresAt).getTime() > Date.now()) {
     return {
       locked: true,
       provider: 'LOCKED',
-      reply: `🔒 **Chế độ Thi Thật đang hoạt động!**\n\nBạn đang làm bài thi mô phỏng **"${activeSimExam.exam?.titleVi || activeSimExam.customTitle || 'Exam Simulation'}"** (hết hạn lúc ${activeSimExam.expiresAt.toLocaleTimeString('vi-VN')}). Theo quy chế trung thực khảo thí của LogiMaster, trợ lý LogiAI tạm khóa mọi hỗ trợ kiến thức và gợi ý đáp án cho đến khi bạn nộp bài thi.`,
+      reply: `🔒 **Chế độ Thi Thật đang hoạt động!**\n\nBạn đang làm bài thi mô phỏng **"${activeSimExam.title}"** (hết hạn lúc ${new Date(activeSimExam.expiresAt).toLocaleTimeString('vi-VN')}). Theo quy chế trung thực khảo thí của LogiMaster, trợ lý LogiAI tạm khóa mọi hỗ trợ kiến thức và gợi ý đáp án cho đến khi bạn nộp bài thi.`,
       citations: [],
       suggestedActions: [
-        { label: 'Quay lại phòng thi', href: `/exams/attempts/${activeSimExam.id}/take` },
+        { label: 'Quay lại phòng thi', href: `/exams/take?id=${encodeURIComponent(activeSimExam.id)}` },
       ],
     };
   }
@@ -138,48 +133,41 @@ export async function generateAIChatResponse(params: {
     };
   }
 
-  // 3. Verified Curriculum RAG Lookup
+  // 3. Verified Curriculum RAG Lookup (0ms in-memory search!)
   const normQuery = normalizeText(message);
   const tokens = normQuery
     .split(/\s+/)
     .filter((t) => t.length >= 2 && !['la', 'gi', 'nhu', 'the', 'nao', 'cho', 'toi', 'va', 'cua', 'mot', 'cac'].includes(t));
 
-  const lessons = await prisma.lesson.findMany({
-    take: 40,
-    include: { chapter: { include: { course: true } } },
-  });
-
-  const scoredLessons = lessons
-    .map((l) => {
-      const hay = normalizeText(
-        `${l.titleVi} ${l.titleEn} ${l.foundationVi} ${l.internationalStdVi} ${l.vietnamPracticeVi} ${l.terminologyJson} ${l.chapter.course.domain}`
-      );
-      let hits = 0;
-      for (const tok of tokens) {
-        if (hay.includes(tok)) hits++;
-      }
-      if (normQuery.includes('incoterm') && hay.includes('incoterm')) hits += 4;
-      if (normQuery.includes('cbm') && hay.includes('cbm')) hits += 4;
-      if (normQuery.includes('fiata') && hay.includes('fiata')) hits += 4;
-      if ((normQuery.includes('hai quan') || normQuery.includes('customs') || normQuery.includes('hs')) && hay.includes('hai quan')) hits += 4;
-      if ((normQuery.includes('eoq') || normQuery.includes('rop') || normQuery.includes('ton kho')) && hay.includes('eoq')) hits += 4;
-      if ((normQuery.includes('b/l') || normQuery.includes('van don') || normQuery.includes('bill')) && hay.includes('bill of lading')) hits += 4;
-      if ((normQuery.includes('awb') || normQuery.includes('hang khong') || normQuery.includes('air')) && hay.includes('air')) hits += 3;
-      if ((normQuery.includes('dem') || normQuery.includes('det')) && hay.includes('demurrage')) hits += 4;
-      return { lesson: l, hits };
-    })
+  const scoredLessons = STATIC_LESSONS.map((l) => {
+    const hay = normalizeText(
+      `${l.titleVi} ${l.titleEn} ${l.foundationVi} ${l.internationalStdVi} ${l.vietnamPracticeVi} ${l.terminologyJson} ${l.courseDomain}`
+    );
+    let hits = 0;
+    for (const tok of tokens) {
+      if (hay.includes(tok)) hits++;
+    }
+    if (normQuery.includes('incoterm') && hay.includes('incoterm')) hits += 4;
+    if (normQuery.includes('cbm') && hay.includes('cbm')) hits += 4;
+    if (normQuery.includes('fiata') && hay.includes('fiata')) hits += 4;
+    if ((normQuery.includes('hai quan') || normQuery.includes('customs') || normQuery.includes('hs')) && hay.includes('hai quan')) hits += 4;
+    if ((normQuery.includes('eoq') || normQuery.includes('rop') || normQuery.includes('ton kho')) && hay.includes('eoq')) hits += 4;
+    if ((normQuery.includes('b/l') || normQuery.includes('van don') || normQuery.includes('bill')) && hay.includes('bill of lading')) hits += 4;
+    if ((normQuery.includes('awb') || normQuery.includes('hang khong') || normQuery.includes('air')) && hay.includes('air')) hits += 3;
+    if ((normQuery.includes('dem') || normQuery.includes('det')) && hay.includes('demurrage')) hits += 4;
+    return { lesson: l, hits };
+  })
     .filter((x) => x.hits > 0)
     .sort((a, b) => b.hits - a.hits)
     .slice(0, 3);
 
   const citations: AIChatResponse['citations'] = [];
   const suggestedActions: AIChatResponse['suggestedActions'] = [];
-  const contextSnippets: string[] = [];
 
   for (const { lesson } of scoredLessons) {
     const refs = safeJsonParse<Array<{ title: string; org: string; url?: string }>>(lesson.referencesJson, []);
     citations.push({
-      title: `${lesson.titleVi} (${lesson.blueprintCode || lesson.chapter.course.domain})`,
+      title: `${lesson.titleVi} (${lesson.blueprintCode || lesson.courseDomain})`,
       source: refs[0]?.org || 'Giáo trình LogiMaster đã xác minh',
       url: refs[0]?.url,
       lessonSlug: lesson.slug,
@@ -188,53 +176,8 @@ export async function generateAIChatResponse(params: {
     if (lesson.relatedLabSlug) {
       suggestedActions.push({ label: 'Mở Lab thực hành liên quan', href: `/labs/${lesson.relatedLabSlug}` });
     }
-    contextSnippets.push(
-      `[Bài: ${lesson.titleVi}] Nền tảng: ${lesson.foundationVi.slice(0, 320)} | Chuẩn QT: ${lesson.internationalStdVi.slice(0, 260)} | VN (cập nhật ${lesson.vietnamUpdatedDate}): ${lesson.vietnamPracticeVi.slice(0, 260)}`
-    );
   }
 
-  // Optional live LLM call if API key configured
-  const geminiKey = process.env.GEMINI_API_KEY;
-  if (geminiKey) {
-    try {
-      const apiRes = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${geminiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            contents: [
-              {
-                role: 'user',
-                parts: [
-                  {
-                    text: `Bạn là LogiAI – trợ lý học tập Logistics & Supply Chain chuyên nghiệp (chuẩn FIATA, ICC Incoterms 2020, ASCM, WCO). Quy tắc bắt buộc: ưu tiên kiến thức trích từ giáo trình bên dưới, ghi rõ nguồn đã xác minh vs nội dung cần kiểm tra hiệu lực, KHÔNG bịa quy định pháp luật hải quan.\n\nNGUỒN GIÁO TRÌNH:\n${contextSnippets.join('\n\n')}\n\nCÂU HỎI HỌC VIÊN: ${message}`,
-                  },
-                ],
-              },
-            ],
-          }),
-        }
-      );
-      if (apiRes.ok) {
-        const data = await apiRes.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) {
-          return {
-            locked: false,
-            provider: 'GEMINI_API',
-            reply: text,
-            citations,
-            suggestedActions: suggestedActions.slice(0, 3),
-          };
-        }
-      }
-    } catch {
-      // Gracefully fall through to grounded RAG synthesis
-    }
-  }
-
-  // Deterministic grounded RAG synthesizer (works 100% offline/without API key)
   if (scoredLessons.length > 0) {
     const top = scoredLessons[0].lesson;
     const terms = safeJsonParse<Array<{ en: string; vi: string; desc: string }>>(top.terminologyJson, []).slice(0, 3);

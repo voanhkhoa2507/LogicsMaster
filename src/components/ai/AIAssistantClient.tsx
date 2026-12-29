@@ -3,7 +3,9 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Bot, Send, Lock, Sparkles, User, ExternalLink } from 'lucide-react';
-import type { AIPersona } from '@/lib/ai-engine';
+import { generateAIChatResponse, type AIPersona } from '@/lib/ai-engine';
+import { useAuth } from '@/context/AuthContext';
+import { EXAM_BY_ID } from '@/lib/curriculum';
 
 interface ChatMsg {
   role: 'user' | 'assistant';
@@ -32,6 +34,7 @@ const QUICK_PROMPTS = [
 ];
 
 export function AIAssistantClient({ initialQuery }: { initialQuery?: string }) {
+  const { examAttempts } = useAuth();
   const [persona, setPersona] = useState<AIPersona>('TUTOR');
   const [input, setInput] = useState(initialQuery || '');
   const [loading, setLoading] = useState(false);
@@ -56,31 +59,38 @@ export function AIAssistantClient({ initialQuery }: { initialQuery?: string }) {
     setMessages((prev) => [...prev, { role: 'user', content }]);
     setLoading(true);
     try {
-      const res = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: content, persona }),
+      const activeSim = examAttempts.find(
+        (a) =>
+          a.mode === 'SIMULATION' &&
+          a.status === 'IN_PROGRESS' &&
+          new Date(a.expiresAt).getTime() > Date.now()
+      );
+      const data = await generateAIChatResponse({
+        message: content,
+        persona,
+        activeSimExam: activeSim
+          ? {
+              id: activeSim.id,
+              title:
+                (activeSim.examId ? EXAM_BY_ID.get(activeSim.examId)?.titleVi : null) ||
+                activeSim.customTitle ||
+                'Exam Simulation',
+              expiresAt: activeSim.expiresAt,
+            }
+          : null,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setMessages((prev) => [
-          ...prev,
-          { role: 'assistant', content: data.error || 'Vui lòng đăng nhập để trò chuyện với LogiAI.' },
-        ]);
-      } else {
-        setMessages((prev) => [
-          ...prev,
-          {
-            role: 'assistant',
-            content: data.reply,
-            locked: data.locked,
-            provider: data.provider,
-            coachingNote: data.coachingNote,
-            citations: data.citations,
-            suggestedActions: data.suggestedActions,
-          },
-        ]);
-      }
+      setMessages((prev) => [
+        ...prev,
+        {
+          role: 'assistant',
+          content: data.reply,
+          locked: data.locked,
+          provider: data.provider,
+          coachingNote: data.coachingNote,
+          citations: data.citations,
+          suggestedActions: data.suggestedActions,
+        },
+      ]);
     } finally {
       setLoading(false);
     }

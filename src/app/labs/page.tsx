@@ -1,35 +1,25 @@
+'use client';
+
+import React from 'react';
 import Link from 'next/link';
 import { FlaskConical, Clock, CheckCircle2, ArrowRight, ShieldAlert } from 'lucide-react';
-import { prisma } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAuth } from '@/context/AuthContext';
+import { STATIC_LABS } from '@/lib/curriculum';
 
-export const dynamic = 'force-dynamic';
-
-export default async function LabsPage() {
-  const [user, labs] = await Promise.all([
-    getCurrentUser(),
-    prisma.lab.findMany({
-      where: { published: true },
-      orderBy: { orderIndex: 'asc' },
-    }),
-  ]);
+export default function LabsPage() {
+  const { navUser, labSubmissions } = useAuth();
 
   const bestScores = new Map<string, { score: number; passed: boolean }>();
-  if (user) {
-    const subs = await prisma.labSubmission.findMany({
-      where: { userId: user.id },
-      orderBy: { score: 'desc' },
-    });
-    for (const s of subs) {
-      if (!bestScores.has(s.labId)) {
-        bestScores.set(s.labId, { score: s.score, passed: s.passed });
-      }
+  for (const s of labSubmissions) {
+    const prev = bestScores.get(s.labId);
+    if (!prev || s.score > prev.score) {
+      bestScores.set(s.labId, { score: s.score, passed: s.passed });
     }
   }
 
   return (
-    <AppShell user={user} pageTitle="Kho Phòng Lab Thực hành Nghiệp vụ (9 Labs)">
+    <AppShell user={navUser} pageTitle="Kho Phòng Lab Thực hành Nghiệp vụ (9 Labs)">
       <div className="space-y-6">
         <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-[#0d3b4c] p-6 text-white">
           <span className="badge bg-teal-500/20 text-teal-300 border border-teal-400/30 mb-2">
@@ -42,7 +32,7 @@ export default async function LabsPage() {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {labs.map((lab) => {
+          {STATIC_LABS.map((lab) => {
             const best = bestScores.get(lab.id);
             const dots = lab.difficulty === 'BEGINNER' ? 1 : lab.difficulty === 'INTERMEDIATE' ? 2 : 3;
             return (

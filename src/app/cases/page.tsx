@@ -1,33 +1,23 @@
+'use client';
+
+import React from 'react';
 import Link from 'next/link';
 import { Briefcase, Clock, CheckCircle2, ArrowRight } from 'lucide-react';
-import { prisma } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAuth } from '@/context/AuthContext';
+import { STATIC_CASES } from '@/lib/curriculum';
 
-export const dynamic = 'force-dynamic';
-
-export default async function CasesPage() {
-  const [user, cases] = await Promise.all([
-    getCurrentUser(),
-    prisma.caseStudy.findMany({
-      where: { published: true },
-      orderBy: [{ level: 'asc' }, { code: 'asc' }],
-    }),
-  ]);
+export default function CasesPage() {
+  const { navUser, caseAttempts } = useAuth();
 
   const bestScores = new Map<string, number>();
-  if (user) {
-    const attempts = await prisma.caseAttempt.findMany({
-      where: { userId: user.id },
-      orderBy: { autoScore: 'desc' },
-    });
-    for (const a of attempts) {
-      if (!bestScores.has(a.caseStudyId)) bestScores.set(a.caseStudyId, a.autoScore);
-    }
+  for (const a of caseAttempts) {
+    const prev = bestScores.get(a.caseStudyId);
+    if (prev === undefined || a.autoScore > prev) bestScores.set(a.caseStudyId, a.autoScore);
   }
 
   return (
-    <AppShell user={user} pageTitle="Thư viện Case Study Thực tế">
+    <AppShell user={navUser} pageTitle="Thư viện Case Study Thực tế">
       <div className="space-y-6">
         <div>
           <span className="badge bg-signal-50 text-signal-700 border border-signal-200 dark:bg-signal-700/20 dark:text-signal-300 mb-2">
@@ -42,7 +32,7 @@ export default async function CasesPage() {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {cases.map((cs) => {
+          {STATIC_CASES.map((cs) => {
             const best = bestScores.get(cs.id);
             const lvlClass =
               cs.level === 'BEGINNER'

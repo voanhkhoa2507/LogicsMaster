@@ -1,3 +1,6 @@
+'use client';
+
+import React from 'react';
 import Link from 'next/link';
 import {
   Ship,
@@ -17,40 +20,31 @@ import {
   Sparkles,
   BookOpen,
 } from 'lucide-react';
-import { prisma } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
 import { PublicNavbar } from '@/components/layout/PublicNavbar';
+import { useAuth } from '@/context/AuthContext';
+import {
+  STATIC_ROADMAPS,
+  STATIC_COURSES,
+  STATIC_LESSONS,
+  STATIC_LABS,
+  STATIC_CASES,
+  STATIC_QUESTIONS,
+  STATIC_CERTIFICATIONS,
+} from '@/lib/curriculum';
 
-export const dynamic = 'force-dynamic';
+export default function HomePage() {
+  const { user } = useAuth();
+  const roadmapCount = STATIC_ROADMAPS.length;
+  const courseCount = STATIC_COURSES.length;
+  const lessonCount = STATIC_LESSONS.length;
+  const labCount = STATIC_LABS.length;
+  const caseCount = STATIC_CASES.length;
+  const questionCount = STATIC_QUESTIONS.length;
+  const certCount = STATIC_CERTIFICATIONS.length;
 
-export default async function HomePage() {
-  const [user, roadmapCount, courseCount, lessonCount, labCount, caseCount, questionCount, certCount] =
-    await Promise.all([
-      getCurrentUser(),
-      prisma.roadmap.count(),
-      prisma.course.count(),
-      prisma.lesson.count(),
-      prisma.lab.count(),
-      prisma.caseStudy.count(),
-      prisma.question.count(),
-      prisma.certification.count(),
-    ]);
-
-  const coreRoadmaps = await prisma.roadmap.findMany({
-    where: { category: 'CORE' },
-    orderBy: { orderIndex: 'asc' },
-    take: 8,
-  });
-
-  const featuredCases = await prisma.caseStudy.findMany({
-    take: 3,
-    orderBy: { createdAt: 'asc' },
-  });
-
-  const certs = await prisma.certification.findMany({
-    orderBy: { orderIndex: 'asc' },
-    take: 6,
-  });
+  const coreRoadmaps = STATIC_ROADMAPS.filter((r) => r.category === 'CORE').slice(0, 8);
+  const featuredCases = STATIC_CASES.slice(0, 3);
+  const certs = STATIC_CERTIFICATIONS.slice(0, 6);
 
   const iconMap: Record<string, React.ReactNode> = {
     Ship: <Ship className="h-5 w-5" />,

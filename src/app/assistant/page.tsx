@@ -1,22 +1,27 @@
-import { redirect } from 'next/navigation';
-import { getCurrentUser } from '@/lib/auth';
+'use client';
+
+import React, { Suspense } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { AIAssistantClient } from '@/components/ai/AIAssistantClient';
+import { useAuth } from '@/context/AuthContext';
 
-export const dynamic = 'force-dynamic';
-
-export default async function AssistantPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ q?: string }>;
-}) {
-  const user = await getCurrentUser();
-  if (!user) redirect('/login');
-  const sp = await searchParams;
+function AssistantInner() {
+  const { navUser } = useAuth();
+  const params = useSearchParams();
+  const q = params.get('q') || undefined;
 
   return (
-    <AppShell user={user} pageTitle="Trợ lý AI Logistics & Roleplay Mentor">
-      <AIAssistantClient initialQuery={sp.q} />
+    <AppShell user={navUser} pageTitle="Trợ lý AI Logistics & Roleplay Mentor (LogiAI)">
+      <AIAssistantClient initialQuery={q} />
     </AppShell>
+  );
+}
+
+export default function AssistantPage() {
+  return (
+    <Suspense fallback={<div className="p-8 text-center text-sm">Đang tải LogiAI...</div>}>
+      <AssistantInner />
+    </Suspense>
   );
 }

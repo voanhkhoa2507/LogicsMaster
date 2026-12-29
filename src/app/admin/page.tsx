@@ -1,58 +1,87 @@
-import { redirect } from 'next/navigation';
-import { prisma } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
+'use client';
+
+import React, { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { AppShell } from '@/components/layout/AppShell';
 import { AdminClient } from '@/components/admin/AdminClient';
+import { useAuth } from '@/context/AuthContext';
+import { loadAdminBundle, downloadAdminLearnersCsv } from '@/lib/client-store';
+import {
+  STATIC_LESSONS,
+  STATIC_LABS,
+  STATIC_CASES,
+  CASE_BY_ID,
+} from '@/lib/curriculum';
+import type {
+  UserProfile,
+  CaseAttemptItem,
+  LessonProgressItem,
+  LabSubmissionItem,
+  ExamAttemptItem,
+} from '@/lib/types';
 
-export const dynamic = 'force-dynamic';
+export default function AdminPage() {
+  const router = useRouter();
+  const { loading, user, navUser, allCourses, allQuestions, allExams } = useAuth();
+  const [adminData, setAdminData] = useState<{
+    users: UserProfile[];
+    caseAttempts: CaseAttemptItem[];
+    progress: LessonProgressItem[];
+    labSubmissions: LabSubmissionItem[];
+    examAttempts: ExamAttemptItem[];
+  } | null>(null);
+  const [fetching, setFetching] = useState(true);
 
-export default async function AdminPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect('/login');
-  if (user.role !== 'ADMIN' && user.role !== 'INSTRUCTOR') {
-    redirect('/dashboard');
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace('/login');
+      return;
+    }
+    if (!loading && user && user.role === 'LEARNER') {
+      router.replace('/dashboard');
+      return;
+    }
+    if (user && (user.role === 'ADMIN' || user.role === 'INSTRUCTOR')) {
+      loadAdminBundle()
+        .then((res) => setAdminData(res))
+        .finally(() => setFetching(false));
+    }
+  }, [loading, router, user]);
+
+  if (loading || fetching || !user || user.role === 'LEARNER') {
+    return (
+      <AppShell user={navUser} pageTitle="Quản trị Hệ thống & CMS">
+        <div className="card-surface p-8 text-center text-sm text-slate-500">
+          Đang tải bảng điều khiển Quản trị...
+        </div>
+      </AppShell>
+    );
   }
 
-  const [
-    userCount,
-    courseCount,
-    lessonCount,
-    questionCount,
-    labCount,
-    caseCount,
-    examCount,
-    users,
-    exams,
-    caseAttempts,
-  ] = await Promise.all([
-    prisma.user.count(),
-    prisma.course.count(),
-    prisma.lesson.count(),
-    prisma.question.count(),
-    prisma.lab.count(),
-    prisma.caseStudy.count(),
-    prisma.exam.count(),
-    prisma.user.findMany({ orderBy: { createdAt: 'desc' }, take: 50 }),
-    prisma.exam.findMany({ include: { _count: { select: { questions: true } } } }),
-    prisma.caseAttempt.findMany({
-      orderBy: { submittedAt: 'desc' },
-      take: 30,
-      include: { user: { select: { name: true } }, caseStudy: { select: { titleVi: true } } },
-    }),
-  ]);
+  const users = adminData?.users || [user];
+  const userMap = new Map(users.map((u) => [u.id, u]));
+  const caseQueue = (adminData?.caseAttempts || []).map((c) => ({
+    id: c.id,
+    userName: userMap.get(c.userId)?.name || 'Học viên',
+    caseTitle: CASE_BY_ID.get(c.caseStudyId)?.titleVi || c.caseStudyId,
+    writtenAnalysis: c.writtenAnalysis,
+    autoScore: c.autoScore,
+    instructorScore: c.instructorScore,
+    instructorFeedback: c.instructorFeedback,
+  }));
 
   return (
-    <AppShell user={user} pageTitle="Quản trị CMS & Đánh giá (Admin/Instructor)">
+    <AppShell user={navUser} pageTitle="Quản trị Hệ thống & CMS">
       <AdminClient
         role={user.role as 'ADMIN' | 'INSTRUCTOR'}
         stats={{
-          users: userCount,
-          courses: courseCount,
-          lessons: lessonCount,
-          questions: questionCount,
-          labs: labCount,
-          cases: caseCount,
-          exams: examCount,
+          users: users.length,
+          courses: allCourses.length,
+          lessons: STATIC_LESSONS.length,
+          questions: allQuestions.length,
+          labs: STATIC_LABS.length,
+          cases: STATIC_CASES.length,
+          exams: allExams.length,
         }}
         users={users.map((u) => ({
           id: u.id,
@@ -63,7 +92,7 @@ export default async function AdminPage() {
           xp: u.xp,
           selectedRoadmapSlug: u.selectedRoadmapSlug,
         }))}
-        exams={exams.map((e) => ({
+        exams={allExams.map((e) => ({
           id: e.id,
           slug: e.slug,
           titleVi: e.titleVi,
@@ -71,17 +100,17 @@ export default async function AdminPage() {
           passingPercent: e.passingPercent,
           maxAttempts: e.maxAttempts,
           isPublished: e.isPublished,
-          questionCount: e._count.questions,
+          questionCount: e.questionIds.length,
         }))}
-        caseQueue={caseAttempts.map((ca) => ({
-          id: ca.id,
-          userName: ca.user.name,
-          caseTitle: ca.caseStudy.titleVi,
-          writtenAnalysis: ca.writtenAnalysis,
-          autoScore: ca.autoScore,
-          instructorScore: ca.instructorScore,
-          instructorFeedback: ca.instructorFeedback,
-        }))}
+        caseQueue={caseQueue}
+        onExportCsv={() =>
+          downloadAdminLearnersCsv(
+            users,
+            adminData?.progress || [],
+            adminData?.labSubmissions || [],
+            adminData?.examAttempts || []
+          )
+        }
       />
     </AppShell>
   );

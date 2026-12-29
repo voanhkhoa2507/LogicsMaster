@@ -3,7 +3,11 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Save, UserCheck } from 'lucide-react';
+import { EmailAuthProvider, reauthenticateWithCredential, updatePassword } from 'firebase/auth';
 import { useLanguage } from '@/context/LanguageContext';
+import { useAuth } from '@/context/AuthContext';
+import { updateUserProfile } from '@/lib/client-store';
+import { getClientAuth } from '@/lib/firebase-client';
 
 export function ProfileClient({
   user,
@@ -21,8 +25,8 @@ export function ProfileClient({
   };
   roadmaps: Array<{ slug: string; titleVi: string }>;
 }) {
-  const router = useRouter();
   const { setLang } = useLanguage();
+  const { user: authUser, patchProfileLocal } = useAuth();
   const [name, setName] = useState(user.name);
   const [bio, setBio] = useState(user.bio || '');
   const [careerGoal, setCareerGoal] = useState(user.careerGoal || '');
@@ -37,36 +41,39 @@ export function ProfileClient({
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
+    if (!authUser) return;
     setSaving(true);
     setMsg('');
     setErr('');
     try {
-      const payload: Record<string, unknown> = {
-        name,
+      const updates = {
+        name: name.trim(),
         bio,
         careerGoal,
         selectedRoadmapSlug: roadmapSlug,
         weeklyGoalHours: Number(weeklyGoalHours),
         preferredLang,
       };
+      await updateUserProfile(authUser.id, updates);
+      patchProfileLocal(updates);
+
       if (newPassword) {
-        payload.currentPassword = currentPassword;
-        payload.newPassword = newPassword;
+        const auth = getClientAuth();
+        if (auth.currentUser && auth.currentUser.email && currentPassword) {
+          const cred = EmailAuthProvider.credential(auth.currentUser.email, currentPassword);
+          await reauthenticateWithCredential(auth.currentUser, cred);
+          await updatePassword(auth.currentUser, newPassword);
+        } else {
+          throw new Error('Vui lòng nhập mật khẩu hiện tại để đổi mật khẩu.');
+        }
       }
-      const res = await fetch('/api/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) setErr(data.error || 'Cập nhật thất bại.');
-      else {
-        setLang(preferredLang as 'vi' | 'en');
-        setCurrentPassword('');
-        setNewPassword('');
-        setMsg('Đã lưu thay đổi hồ sơ & mục tiêu học tập!');
-        router.refresh();
-      }
+
+      setLang(preferredLang as 'vi' | 'en');
+      setCurrentPassword('');
+      setNewPassword('');
+      setMsg('Đã lưu thay đổi hồ sơ & mục tiêu học tập!');
+    } catch (e: unknown) {
+      setErr((e as Error)?.message || 'Cập nhật thất bại.');
     } finally {
       setSaving(false);
     }

@@ -3,9 +3,13 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Sliders, Play, AlertTriangle } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { startCustomPracticeExam } from '@/lib/client-store';
+import { safeJsonParse } from '@/lib/utils';
 
 export function CustomPracticeBuilder({ loggedIn }: { loggedIn: boolean }) {
   const router = useRouter();
+  const { user, allQuestions, examAttempts, upsertExamAttemptLocal } = useAuth();
   const [domain, setDomain] = useState('ALL');
   const [difficulty, setDifficulty] = useState('ALL');
   const [reviewFilter, setReviewFilter] = useState<'ALL' | 'WRONG_ONLY'>('ALL');
@@ -14,21 +18,39 @@ export function CustomPracticeBuilder({ loggedIn }: { loggedIn: boolean }) {
   const [err, setErr] = useState('');
 
   async function startCustom() {
-    if (!loggedIn) {
+    if (!loggedIn || !user) {
       router.push('/login');
       return;
     }
     setLoading(true);
     setErr('');
     try {
-      const res = await fetch('/api/exams/custom-practice', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ domain, difficulty, reviewFilter, questionCount: count, mode: 'PRACTICE' }),
+      let pool = allQuestions;
+      if (reviewFilter === 'WRONG_ONLY') {
+        const wrongIds = new Set<string>();
+        for (const att of examAttempts) {
+          for (const wid of safeJsonParse<string[]>(att.wrongQuestionIdsJson, [])) {
+            wrongIds.add(wid);
+          }
+        }
+        pool = pool.filter((q) => wrongIds.has(q.id));
+        if (pool.length === 0) {
+          setErr('Bạn chưa có câu hỏi sai nào để ôn tập lại.');
+          return;
+        }
+      }
+      const attempt = await startCustomPracticeExam(user.id, {
+        domain,
+        difficulty,
+        count,
+        timeLimitMinutes: Math.max(10, count * 2),
+        mode: 'PRACTICE',
+        allQuestions: pool,
       });
-      const data = await res.json();
-      if (!res.ok) setErr(data.error || 'Không tạo được phiên luyện.');
-      else router.push(`/exams/attempts/${data.attemptId}/take`);
+      upsertExamAttemptLocal(attempt);
+      router.push(`/exams/take?id=${encodeURIComponent(attempt.id)}`);
+    } catch (e: unknown) {
+      setErr((e as Error)?.message || 'Không tạo được phiên luyện.');
     } finally {
       setLoading(false);
     }

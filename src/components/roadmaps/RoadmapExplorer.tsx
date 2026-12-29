@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { useAuth } from '@/context/AuthContext';
+import { selectUserRoadmap } from '@/lib/client-store';
 import {
   Ship,
   Compass,
@@ -35,6 +37,7 @@ export function RoadmapExplorer({
   loggedIn: boolean;
 }) {
   const router = useRouter();
+  const { user, patchProfileLocal } = useAuth();
   const [filter, setFilter] = useState<'ALL' | 'CORE' | 'SPECIALIZED'>('ALL');
   const [activeSlug, setActiveSlug] = useState<string | null>(selectedSlug);
   const [showWizard, setShowWizard] = useState(false);
@@ -58,23 +61,17 @@ export function RoadmapExplorer({
               : 'supply-chain-planning';
 
   async function selectRoadmap(slug: string) {
-    if (!loggedIn) {
+    if (!loggedIn || !user) {
       router.push('/login');
       return;
     }
     setSavingSlug(slug);
     setMessage('');
     try {
-      const res = await fetch('/api/roadmaps/select', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ roadmapSlug: slug }),
-      });
-      if (res.ok) {
-        setActiveSlug(slug);
-        setMessage('Đã cập nhật lộ trình nghề nghiệp trọng tâm trên Dashboard!');
-        router.refresh();
-      }
+      await selectUserRoadmap(user.id, slug);
+      patchProfileLocal({ selectedRoadmapSlug: slug });
+      setActiveSlug(slug);
+      setMessage('Đã cập nhật lộ trình nghề nghiệp trọng tâm trên Dashboard!');
     } finally {
       setSavingSlug(null);
     }

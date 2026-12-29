@@ -17,6 +17,10 @@ import {
 } from 'lucide-react';
 import type { LabFieldRule, LabGradeOutput } from '@/lib/lab-grader';
 import { EOQCostChart } from '@/components/charts/AnalyticsCharts';
+import { useAuth } from '@/context/AuthContext';
+import { submitLabAttempt } from '@/lib/client-store';
+import { LAB_BY_SLUG } from '@/lib/curriculum';
+import { safeJsonParse } from '@/lib/utils';
 
 interface LabWorkspaceProps {
   lab: {
@@ -90,6 +94,7 @@ export function LabWorkspaceClient({
   initialBestScore,
 }: LabWorkspaceProps) {
   const router = useRouter();
+  const { user, labSubmissions, addLabSubmissionLocal } = useAuth();
   const sections = Array.from(new Set(lab.fields.map((f) => f.section || 'General')));
   const [activeSection, setActiveSection] = useState(sections[0] || 'General');
   const [answers, setAnswers] = useState<Record<string, string>>({});
@@ -111,7 +116,7 @@ export function LabWorkspaceClient({
   const tmsFleet = lab.inputData.fleet as Array<{ truck: string; maxKg: number; maxCbm: number; costPerKm: number }> | undefined;
 
   async function handleCheck() {
-    if (!loggedIn) {
+    if (!loggedIn || !user) {
       router.push('/login');
       return;
     }
@@ -119,25 +124,24 @@ export function LabWorkspaceClient({
     setErrorMsg('');
     setXpMsg('');
     try {
-      const res = await fetch(`/api/labs/${lab.slug}/submit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers, hintsUsed: hintsShown }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Chấm điểm thất bại.');
-      } else {
-        setGrade(data.result);
-        setModelSolution(data.modelSolution);
-        setAttempts(data.attemptNumber);
-        if (data.xpAwarded > 0) {
-          setXpMsg(`+${data.xpAwarded} XP đã được cộng vào tài khoản!`);
-        }
-        router.refresh();
+      const res = await submitLabAttempt(
+        user.id,
+        lab.slug,
+        { answers, hintsUsed: hintsShown },
+        labSubmissions
+      );
+      addLabSubmissionLocal(res.submission, res.xpAwarded, res.newBadge);
+      setGrade(res.grade);
+      const staticLab = LAB_BY_SLUG.get(lab.slug);
+      setModelSolution(
+        staticLab ? safeJsonParse<Record<string, unknown>>(staticLab.modelSolutionJson, {}) : {}
+      );
+      setAttempts(res.submission.attemptNumber);
+      if (res.xpAwarded > 0) {
+        setXpMsg(`+${res.xpAwarded} XP đã được cộng vào tài khoản!`);
       }
-    } catch {
-      setErrorMsg('Lỗi kết nối khi chấm điểm.');
+    } catch (e: unknown) {
+      setErrorMsg((e as Error)?.message || 'Chấm điểm thất bại.');
     } finally {
       setChecking(false);
     }

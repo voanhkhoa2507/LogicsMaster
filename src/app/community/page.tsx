@@ -1,34 +1,45 @@
-import { prisma } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
+'use client';
+
+import React, { useEffect, useState } from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { CommunityClient } from '@/components/community/CommunityClient';
+import { useAuth } from '@/context/AuthContext';
+import { loadCommunityPosts } from '@/lib/client-store';
+import { DEFAULT_COMMUNITY_POSTS } from '@/lib/curriculum';
+import type { CommunityPostItem } from '@/lib/types';
 
-export const dynamic = 'force-dynamic';
+function toPostDto(p: CommunityPostItem) {
+  return {
+    id: p.id,
+    title: p.title,
+    content: p.content,
+    tag: p.tag,
+    upvotes: p.upvotes,
+    createdAt: p.createdAt,
+    user: { id: p.userId, name: p.userName, role: p.userRole },
+    comments: (p.comments || []).map((c) => ({
+      id: c.id,
+      content: c.content,
+      isInstructorPinned: c.isInstructorPinned,
+      createdAt: c.createdAt,
+      user: { id: c.userId, name: c.userName, role: c.userRole },
+    })),
+  };
+}
 
-export default async function CommunityPage() {
-  const [user, posts] = await Promise.all([
-    getCurrentUser(),
-    prisma.communityPost.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: {
-        user: { select: { id: true, name: true, role: true } },
-        comments: {
-          orderBy: { createdAt: 'asc' },
-          include: { user: { select: { id: true, name: true, role: true } } },
-        },
-      },
-    }),
-  ]);
+export default function CommunityPage() {
+  const { user, navUser } = useAuth();
+  const [posts, setPosts] = useState(() => DEFAULT_COMMUNITY_POSTS.map(toPostDto));
 
-  const serialized = posts.map((p) => ({
-    ...p,
-    createdAt: p.createdAt.toISOString(),
-    comments: p.comments.map((c: { createdAt: Date; [key: string]: any }) => ({ ...c, createdAt: c.createdAt.toISOString() })),
-  }));
+  useEffect(() => {
+    loadCommunityPosts()
+      .then((list) => setPosts(list.map(toPostDto)))
+      .catch(() => {});
+  }, []);
 
   return (
-    <AppShell user={user} pageTitle="Cộng đồng Học thuật Logistics">
-      <CommunityClient initialPosts={serialized} loggedIn={Boolean(user)} />
+    <AppShell user={navUser} pageTitle="Cộng đồng Học thuật Logistics">
+      <CommunityClient initialPosts={posts} loggedIn={Boolean(user)} />
     </AppShell>
   );
 }

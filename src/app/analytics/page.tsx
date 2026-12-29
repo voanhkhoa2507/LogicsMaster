@@ -1,44 +1,47 @@
+'use client';
+
+import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import { CheckCircle2, Trophy, FlaskConical, Briefcase, ClipboardCheck } from 'lucide-react';
-import { prisma } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
 import { AppShell } from '@/components/layout/AppShell';
 import { CompetencyRadarChart, ScoreBarChart, StudyTrendChart } from '@/components/charts/AnalyticsCharts';
+import { useAuth } from '@/context/AuthContext';
+import { LAB_BY_ID, CASE_BY_ID, EXAM_BY_ID } from '@/lib/curriculum';
 import { formatDateVi, safeJsonParse } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
+export default function AnalyticsPage() {
+  const router = useRouter();
+  const { loading, user, navUser, labSubmissions, caseAttempts, examAttempts } = useAuth();
 
-export default async function AnalyticsPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect('/login');
+  useEffect(() => {
+    if (!loading && !user) router.replace('/login');
+  }, [loading, user, router]);
 
-  const [labSubs, caseAttempts, examAttempts] = await Promise.all([
-    prisma.labSubmission.findMany({
-      where: { userId: user.id },
-      include: { lab: true },
-      orderBy: { submittedAt: 'desc' },
-    }),
-    prisma.caseAttempt.findMany({
-      where: { userId: user.id },
-      include: { caseStudy: true },
-      orderBy: { submittedAt: 'desc' },
-    }),
-    prisma.examAttempt.findMany({
-      where: { userId: user.id, status: 'SUBMITTED' },
-      include: { exam: true },
-      orderBy: { submittedAt: 'desc' },
-    }),
-  ]);
+  if (loading || !user) {
+    return (
+      <AppShell user={navUser} pageTitle="Phân tích Năng lực & Portfolio Thực hành">
+        <div className="card-surface p-8 text-center text-sm text-slate-500">Đang tải dữ liệu phân tích...</div>
+      </AppShell>
+    );
+  }
 
+  const submittedExams = examAttempts.filter((a) => a.status !== 'IN_PROGRESS');
   const domains = ['Incoterms', 'Ocean Freight', 'Air Freight', 'Customs', 'Warehouse', 'Supply Chain'];
   const agg: Record<string, number[]> = Object.fromEntries(domains.map((d) => [d, []]));
 
-  for (const ls of labSubs) {
-    const d = ls.lab.domain === 'Documentation' ? 'Incoterms' : ls.lab.domain === 'Freight Forwarding' ? 'Ocean Freight' : ls.lab.domain;
+  for (const ls of labSubmissions) {
+    const lab = LAB_BY_ID.get(ls.labId);
+    if (!lab) continue;
+    const d =
+      lab.domain === 'Documentation'
+        ? 'Incoterms'
+        : lab.domain === 'Freight Forwarding'
+          ? 'Ocean Freight'
+          : lab.domain;
     if (agg[d]) agg[d].push(ls.score);
   }
-  for (const ea of examAttempts) {
+  for (const ea of submittedExams) {
     const tb = safeJsonParse<Array<{ domain: string; pct: number }>>(ea.topicBreakdownJson, []);
     for (const t of tb) {
       if (agg[t.domain]) agg[t.domain].push(t.pct);
@@ -50,18 +53,17 @@ export default async function AnalyticsPage() {
     score: agg[d].length > 0 ? Math.round(agg[d].reduce((s, v) => s + v, 0) / agg[d].length) : 0,
   }));
 
-  const trend = examAttempts
+  const trend = submittedExams
     .slice(0, 8)
     .reverse()
     .map((e, idx) => ({ label: `#${idx + 1}`, score: e.scorePercent }));
 
-  // Deduplicated passed lab portfolio
   const passedLabs = Array.from(
-    new Map(labSubs.filter((l) => l.passed).map((l) => [l.labId, l])).values()
+    new Map(labSubmissions.filter((l) => l.passed).map((l) => [l.labId, l])).values()
   );
 
   return (
-    <AppShell user={user} pageTitle="Phân tích Năng lực & Portfolio Thực hành">
+    <AppShell user={navUser} pageTitle="Phân tích Năng lực & Portfolio Thực hành">
       <div className="space-y-6">
         <div className="rounded-2xl bg-gradient-to-r from-navy-900 to-[#0e3f52] p-6 text-white flex flex-wrap items-center justify-between gap-4">
           <div>
@@ -77,7 +79,7 @@ export default async function AnalyticsPage() {
             <Trophy className="h-5 w-5 text-amber-300" />
             <div>
               <div className="text-xl font-extrabold">{user.xp} XP</div>
-              <div className="text-[10px] text-teal-200">{passedLabs.length} Lab · {caseAttempts.length} Case · {examAttempts.length} Thi</div>
+              <div className="text-[10px] text-teal-200">{passedLabs.length} Lab · {caseAttempts.length} Case · {submittedExams.length} Thi</div>
             </div>
           </div>
         </div>
@@ -99,7 +101,6 @@ export default async function AnalyticsPage() {
           </div>
         </div>
 
-        {/* Portfolio of Completed Practical Artifacts */}
         <div className="card-surface p-5 space-y-4">
           <h2 className="text-base font-extrabold text-navy-900 dark:text-white">
             Portfolio Thực hành Cá nhân (Minh chứng Năng lực)
@@ -113,14 +114,18 @@ export default async function AnalyticsPage() {
               {passedLabs.length === 0 ? (
                 <p className="text-xs text-slate-400">Chưa có Lab đạt chuẩn.</p>
               ) : (
-                passedLabs.map((l) => (
-                  <Link key={l.id} href={`/labs/${l.lab.slug}`} className="block rounded-lg bg-slate-50 p-2.5 text-xs hover:bg-teal-50 dark:bg-[#11233c]">
-                    <div className="font-bold text-navy-900 dark:text-white">{l.lab.code} · {l.lab.titleVi}</div>
-                    <div className="text-emerald-600 font-mono text-[11px] flex items-center gap-1 mt-0.5">
-                      <CheckCircle2 className="h-3 w-3" /> {l.score}/100 · {formatDateVi(l.submittedAt)}
-                    </div>
-                  </Link>
-                ))
+                passedLabs.map((l) => {
+                  const lab = LAB_BY_ID.get(l.labId);
+                  if (!lab) return null;
+                  return (
+                    <Link key={l.id} href={`/labs/${lab.slug}`} className="block rounded-lg bg-slate-50 p-2.5 text-xs hover:bg-teal-50 dark:bg-[#11233c]">
+                      <div className="font-bold text-navy-900 dark:text-white">{lab.code} · {lab.titleVi}</div>
+                      <div className="text-emerald-600 font-mono text-[11px] flex items-center gap-1 mt-0.5">
+                        <CheckCircle2 className="h-3 w-3" /> {l.score}/100 · {formatDateVi(l.submittedAt)}
+                      </div>
+                    </Link>
+                  );
+                })
               )}
             </div>
 
@@ -131,27 +136,33 @@ export default async function AnalyticsPage() {
               {caseAttempts.length === 0 ? (
                 <p className="text-xs text-slate-400">Chưa có Case Study nào.</p>
               ) : (
-                caseAttempts.slice(0, 6).map((c) => (
-                  <Link key={c.id} href={`/cases/${c.caseStudy.slug}`} className="block rounded-lg bg-slate-50 p-2.5 text-xs hover:bg-signal-50 dark:bg-[#11233c]">
-                    <div className="font-bold text-navy-900 dark:text-white">{c.caseStudy.titleVi}</div>
-                    <div className="text-signal-600 font-mono text-[11px] mt-0.5">
-                      Điểm Rubric: {c.instructorScore ?? c.autoScore}/100
-                    </div>
-                  </Link>
-                ))
+                caseAttempts.slice(0, 6).map((c) => {
+                  const cs = CASE_BY_ID.get(c.caseStudyId);
+                  if (!cs) return null;
+                  return (
+                    <Link key={c.id} href={`/cases/${cs.slug}`} className="block rounded-lg bg-slate-50 p-2.5 text-xs hover:bg-signal-50 dark:bg-[#11233c]">
+                      <div className="font-bold text-navy-900 dark:text-white">{cs.titleVi}</div>
+                      <div className="text-signal-600 font-mono text-[11px] mt-0.5">
+                        Điểm Rubric: {c.instructorScore ?? c.autoScore}/100
+                      </div>
+                    </Link>
+                  );
+                })
               )}
             </div>
 
             <div className="rounded-xl border border-slate-200 p-4 dark:border-[#233951] space-y-2">
               <div className="flex items-center gap-2 text-xs font-bold text-blue-700 dark:text-blue-300">
-                <ClipboardCheck className="h-4 w-4" /> Bài thi thử đã nộp ({examAttempts.length})
+                <ClipboardCheck className="h-4 w-4" /> Bài thi thử đã nộp ({submittedExams.length})
               </div>
-              {examAttempts.length === 0 ? (
+              {submittedExams.length === 0 ? (
                 <p className="text-xs text-slate-400">Chưa có lượt thi đã nộp.</p>
               ) : (
-                examAttempts.slice(0, 6).map((e) => (
-                  <Link key={e.id} href={`/exams/attempts/${e.id}`} className="block rounded-lg bg-slate-50 p-2.5 text-xs hover:bg-blue-50 dark:bg-[#11233c]">
-                    <div className="font-bold text-navy-900 dark:text-white">{e.exam?.titleVi || e.customTitle}</div>
+                submittedExams.slice(0, 6).map((e) => (
+                  <Link key={e.id} href={`/exams/result?id=${encodeURIComponent(e.id)}`} className="block rounded-lg bg-slate-50 p-2.5 text-xs hover:bg-blue-50 dark:bg-[#11233c]">
+                    <div className="font-bold text-navy-900 dark:text-white">
+                      {(e.examId ? EXAM_BY_ID.get(e.examId)?.titleVi : null) || e.customTitle}
+                    </div>
                     <div className={`font-mono text-[11px] mt-0.5 ${e.passed ? 'text-emerald-600' : 'text-rose-600'}`}>
                       {e.scorePercent}% ({e.passed ? 'ĐẠT' : 'CHƯA ĐẠT'})
                     </div>

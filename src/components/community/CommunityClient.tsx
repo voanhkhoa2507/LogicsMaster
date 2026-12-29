@@ -1,7 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { MessageSquare, ThumbsUp, Send, Plus, CheckCircle2 } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import {
+  createCommunityPost,
+  upvoteCommunityPost,
+  addCommunityComment,
+} from '@/lib/client-store';
 
 interface PostDTO {
   id: string;
@@ -23,6 +29,7 @@ interface PostDTO {
 const TAGS = ['ALL', 'Freight Forwarding', 'Incoterms', 'Customs', 'WMS', 'FIATA Prep'];
 
 export function CommunityClient({ initialPosts, loggedIn }: { initialPosts: PostDTO[]; loggedIn: boolean }) {
+  const { user } = useAuth();
   const [posts, setPosts] = useState(initialPosts);
   const [activeTag, setActiveTag] = useState('ALL');
   const [showNew, setShowNew] = useState(false);
@@ -32,51 +39,81 @@ export function CommunityClient({ initialPosts, loggedIn }: { initialPosts: Post
   const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({});
   const [msg, setMsg] = useState('');
 
+  useEffect(() => {
+    setPosts(initialPosts);
+  }, [initialPosts]);
+
   const visible = activeTag === 'ALL' ? posts : posts.filter((p) => p.tag === activeTag);
 
   async function createPost(e: React.FormEvent) {
     e.preventDefault();
-    if (!loggedIn) return setMsg('Vui lòng đăng nhập để đăng thảo luận.');
-    const res = await fetch('/api/community/posts', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title, content, tag }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setPosts((p) => [data.post, ...p]);
+    if (!loggedIn || !user) return setMsg('Vui lòng đăng nhập để đăng thảo luận.');
+    try {
+      const created = await createCommunityPost(user, { title, content, tag });
+      const dto: PostDTO = {
+        id: created.id,
+        title: created.title,
+        content: created.content,
+        tag: created.tag,
+        upvotes: created.upvotes,
+        createdAt: created.createdAt,
+        user: { id: user.id, name: user.name, role: user.role },
+        comments: [],
+      };
+      setPosts((p) => [dto, ...p]);
       setTitle('');
       setContent('');
       setShowNew(false);
       setMsg('Đã đăng câu hỏi thành công!');
-    } else {
-      setMsg(data.error || 'Lỗi đăng bài.');
+    } catch (err: unknown) {
+      setMsg((err as Error)?.message || 'Lỗi đăng bài.');
     }
   }
 
   async function upvote(postId: string) {
     if (!loggedIn) return setMsg('Vui lòng đăng nhập để vote.');
-    const res = await fetch(`/api/community/posts/${postId}/upvote`, { method: 'POST' });
-    const data = await res.json();
-    if (res.ok) {
-      setPosts((p) => p.map((x) => (x.id === postId ? { ...x, upvotes: data.post.upvotes } : x)));
-    }
+    const target = posts.find((x) => x.id === postId);
+    if (!target) return;
+    const nextUpvotes = await upvoteCommunityPost({
+      id: target.id,
+      userId: target.user.id,
+      userName: target.user.name,
+      userRole: target.user.role,
+      title: target.title,
+      content: target.content,
+      tag: target.tag,
+      upvotes: target.upvotes,
+      createdAt: target.createdAt,
+      updatedAt: target.createdAt,
+    });
+    setPosts((p) => p.map((x) => (x.id === postId ? { ...x, upvotes: nextUpvotes } : x)));
   }
 
   async function submitComment(postId: string) {
-    if (!loggedIn) return setMsg('Vui lòng đăng nhập để bình luận.');
+    if (!loggedIn || !user) return setMsg('Vui lòng đăng nhập để bình luận.');
     const text = (replyDrafts[postId] || '').trim();
     if (!text) return;
-    const res = await fetch(`/api/community/posts/${postId}/comment`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ content: text }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setPosts((p) => p.map((x) => (x.id === postId ? { ...x, comments: [...x.comments, data.comment] } : x)));
-      setReplyDrafts((prev) => ({ ...prev, [postId]: '' }));
-    }
+    const cm = await addCommunityComment(user, postId, text);
+    setPosts((p) =>
+      p.map((x) =>
+        x.id === postId
+          ? {
+              ...x,
+              comments: [
+                ...x.comments,
+                {
+                  id: cm.id,
+                  content: cm.content,
+                  isInstructorPinned: cm.isInstructorPinned,
+                  createdAt: cm.createdAt,
+                  user: { id: cm.userId, name: cm.userName, role: cm.userRole },
+                },
+              ],
+            }
+          : x
+      )
+    );
+    setReplyDrafts((prev) => ({ ...prev, [postId]: '' }));
   }
 
   return (

@@ -1,20 +1,18 @@
+'use client';
+
+import React from 'react';
 import Link from 'next/link';
 import { Award, ShieldCheck, ArrowRight, CheckCircle2, Clock } from 'lucide-react';
-import { prisma } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAuth } from '@/context/AuthContext';
+import { STATIC_CERTIFICATIONS } from '@/lib/curriculum';
 import { safeJsonParse } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
-
-export default async function CertificationsPage() {
-  const [user, certs] = await Promise.all([
-    getCurrentUser(),
-    prisma.certification.findMany({ orderBy: { orderIndex: 'asc' } }),
-  ]);
+export default function CertificationsPage() {
+  const { navUser } = useAuth();
 
   return (
-    <AppShell user={user} pageTitle="Trung tâm Chứng chỉ Quốc tế (FIATA · IATA · ASCM · CILT · ICC)">
+    <AppShell user={navUser} pageTitle="Trung tâm Chứng chỉ Quốc tế (FIATA · IATA · ASCM · CILT · ICC)">
       <div className="space-y-6">
         <div className="rounded-2xl bg-gradient-to-r from-navy-950 via-navy-900 to-[#0e3f52] p-6 text-white">
           <span className="badge bg-amber-400/20 text-amber-200 border border-amber-400/30 mb-2">
@@ -34,7 +32,7 @@ export default async function CertificationsPage() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
-          {certs.map((c) => {
+          {STATIC_CERTIFICATIONS.map((c) => {
             const modules = safeJsonParse<Array<{ code: string }>>(c.modulesJson, []);
             return (
               <Link

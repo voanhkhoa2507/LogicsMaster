@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import {
   Download,
   Users,
@@ -11,6 +10,15 @@ import {
   CheckCircle2,
   GraduationCap,
 } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import {
+  adminUpdateUser,
+  adminUpdateExam,
+  adminCreateCourse,
+  adminCreateQuestion,
+  adminGradeCaseAttempt,
+} from '@/lib/client-store';
+import type { UserRole } from '@/lib/types';
 
 interface AdminClientProps {
   role: 'ADMIN' | 'INSTRUCTOR';
@@ -18,10 +26,11 @@ interface AdminClientProps {
   users: Array<{ id: string; name: string; email: string; role: string; active: boolean; xp: number; selectedRoadmapSlug: string | null }>;
   exams: Array<{ id: string; slug: string; titleVi: string; timeLimitMinutes: number; passingPercent: number; maxAttempts: number; isPublished: boolean; questionCount: number }>;
   caseQueue: Array<{ id: string; userName: string; caseTitle: string; writtenAnalysis: string; autoScore: number; instructorScore: number | null; instructorFeedback: string | null }>;
+  onExportCsv?: () => void;
 }
 
-export function AdminClient({ role, stats, users: initUsers, exams: initExams, caseQueue: initQueue }: AdminClientProps) {
-  const router = useRouter();
+export function AdminClient({ role, stats, users: initUsers, exams: initExams, caseQueue: initQueue, onExportCsv }: AdminClientProps) {
+  const { user: currentUser, refreshCms } = useAuth();
   const [tab, setTab] = useState<'OVERVIEW' | 'USERS' | 'EXAMS' | 'CONTENT' | 'GRADING'>('OVERVIEW');
   const [users, setUsers] = useState(initUsers);
   const [exams, setExams] = useState(initExams);
@@ -46,89 +55,74 @@ export function AdminClient({ role, stats, users: initUsers, exams: initExams, c
   const [gradeNotes, setGradeNotes] = useState<Record<string, string>>({});
 
   async function changeUserRole(userId: string, nextRole: string) {
-    const res = await fetch('/api/admin/users', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId, role: nextRole }),
-    });
-    if (res.ok) {
-      setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role: nextRole } : u)));
-      setNotice('Đã cập nhật vai trò người dùng.');
-    }
+    await adminUpdateUser(userId, { role: nextRole as UserRole });
+    setUsers((prev) => prev.map((u) => (u.id === userId ? { ...u, role: nextRole } : u)));
+    setNotice('Đã cập nhật vai trò người dùng.');
   }
 
   async function saveExamConfig(examId: string, passingPercent: number, timeLimitMinutes: number) {
-    const res = await fetch('/api/admin/exams', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ examId, passingPercent, timeLimitMinutes }),
-    });
-    if (res.ok) {
-      setExams((prev) => prev.map((e) => (e.id === examId ? { ...e, passingPercent, timeLimitMinutes } : e)));
-      setNotice('Đã lưu cấu hình đề thi.');
-    }
+    await adminUpdateExam(examId, { passingPercent, timeLimitMinutes });
+    setExams((prev) => prev.map((e) => (e.id === examId ? { ...e, passingPercent, timeLimitMinutes } : e)));
+    await refreshCms();
+    setNotice('Đã lưu cấu hình đề thi.');
   }
 
   async function createCourse(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch('/api/admin/courses', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ titleVi: cTitle, domain: cDomain, termNumber: cTerm, summaryVi: cSummary }),
-    });
-    if (res.ok) {
+    try {
+      await adminCreateCourse({
+        titleVi: cTitle,
+        domain: cDomain,
+        termNumber: cTerm,
+        level: 'BEGINNER',
+        summaryVi: cSummary,
+        estimatedHours: 4,
+      });
+      await refreshCms();
       setCTitle('');
       setCSummary('');
-      setNotice('Đã tạo khóa học mới trong cơ sở dữ liệu!');
-      router.refresh();
-    } else {
-      const d = await res.json();
-      setNotice(d.error || 'Lỗi tạo khóa học.');
+      setNotice('Đã tạo khóa học mới trên Cloud Firestore!');
+    } catch (err: unknown) {
+      setNotice((err as Error)?.message || 'Lỗi tạo khóa học.');
     }
   }
 
   async function createQuestion(e: React.FormEvent) {
     e.preventDefault();
-    const res = await fetch('/api/admin/questions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        type: 'MULTIPLE_CHOICE',
-        domain: qDomain,
-        topic: qTopic,
-        promptVi: qPrompt,
-        options: [
-          { id: 'A', text: 'Phương án A' },
-          { id: 'B', text: 'Phương án B' },
-          { id: 'C', text: 'Phương án C' },
-          { id: 'D', text: 'Phương án D' },
-        ],
-        correctAnswer: qCorrect,
-        explanationVi: qExp,
-      }),
+    await adminCreateQuestion({
+      type: 'MULTIPLE_CHOICE',
+      domain: qDomain,
+      topic: qTopic,
+      difficulty: 'INTERMEDIATE',
+      promptVi: qPrompt,
+      options: [
+        { id: 'A', text: 'Phương án A' },
+        { id: 'B', text: 'Phương án B' },
+        { id: 'C', text: 'Phương án C' },
+        { id: 'D', text: 'Phương án D' },
+      ],
+      correctAnswer: qCorrect,
+      explanationVi: qExp,
+      points: 10,
     });
-    if (res.ok) {
-      setQPrompt('');
-      setQExp('');
-      setNotice('Đã thêm câu hỏi mới vào ngân hàng đề!');
-      router.refresh();
-    }
+    await refreshCms();
+    setQPrompt('');
+    setQExp('');
+    setNotice('Đã thêm câu hỏi mới vào ngân hàng đề!');
   }
 
   async function gradeCase(id: string) {
+    if (!currentUser) return;
     const score = gradeScores[id] ?? 85;
     const feedback = gradeNotes[id] || 'Phân tích tốt, cần bổ sung chi tiết mốc thời gian & chi phí.';
-    const res = await fetch('/api/admin/grade-case', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ caseAttemptId: id, instructorScore: Number(score), instructorFeedback: feedback }),
+    await adminGradeCaseAttempt(id, currentUser.id, {
+      instructorScore: Number(score),
+      instructorFeedback: feedback,
     });
-    if (res.ok) {
-      setCaseQueue((prev) =>
-        prev.map((c) => (c.id === id ? { ...c, instructorScore: Number(score), instructorFeedback: feedback } : c))
-      );
-      setNotice('Đã lưu điểm & nhận xét giảng viên!');
-    }
+    setCaseQueue((prev) =>
+      prev.map((c) => (c.id === id ? { ...c, instructorScore: Number(score), instructorFeedback: feedback } : c))
+    );
+    setNotice('Đã lưu điểm & nhận xét giảng viên!');
   }
 
   return (
@@ -142,9 +136,9 @@ export function AdminClient({ role, stats, users: initUsers, exams: initExams, c
             Quản trị Nội dung, Ngân hàng Đề &amp; Học viên
           </h1>
         </div>
-        <a href="/api/admin/reports/export" className="btn-navy py-2 text-xs">
+        <button type="button" onClick={onExportCsv} className="btn-navy py-2 text-xs">
           <Download className="h-4 w-4" /> Xuất Báo cáo CSV (Excel)
-        </a>
+        </button>
       </div>
 
       {notice && (

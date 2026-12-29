@@ -3,6 +3,8 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import { RotateCw, Search, AlertTriangle, Clock, BookOpen, Calculator } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { submitFlashcardReview } from '@/lib/client-store';
 
 interface FlashcardItem {
   id: string;
@@ -29,6 +31,7 @@ export function ReviewCenterClient({
   glossary: Array<{ en: string; vi: string; desc: string; domain: string }>;
   loggedIn: boolean;
 }) {
+  const { user, flashcardReviews, upsertFlashcardLocal } = useAuth();
   const [tab, setTab] = useState<'CARDS' | 'WRONG' | 'STALE' | 'GLOSSARY'>('CARDS');
   const [cards, setCards] = useState(initialCards);
   const [cardIdx, setCardIdx] = useState(0);
@@ -39,19 +42,26 @@ export function ReviewCenterClient({
   const activeCard = cards[cardIdx];
 
   async function rateCard(rating: 'AGAIN' | 'HARD' | 'GOOD' | 'EASY') {
-    if (!activeCard || !loggedIn) return;
-    const res = await fetch('/api/flashcards/review', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'REVIEW', termEn: activeCard.termEn, rating }),
-    });
-    const data = await res.json();
-    if (res.ok) {
-      setFeedback(`Đã lên lịch ôn lại "${activeCard.termEn}" sau ${data.card.intervalDays} ngày (+5 XP).`);
-      setCards((prev) => prev.filter((_, i) => i !== cardIdx));
-      setCardIdx(0);
-      setFlipped(false);
-    }
+    if (!activeCard || !loggedIn || !user) return;
+    const qualityMap = { AGAIN: 1, HARD: 3, GOOD: 4, EASY: 5 };
+    const existing = flashcardReviews.find((f) => f.id === activeCard.id) || null;
+    const updated = await submitFlashcardReview(
+      user.id,
+      {
+        lessonId: existing?.lessonId || 'lsn_general',
+        termKey: activeCard.termEn,
+        termEn: activeCard.termEn,
+        termVi: activeCard.termVi,
+        definition: activeCard.definitionVi,
+        quality: qualityMap[rating],
+      },
+      existing
+    );
+    upsertFlashcardLocal(updated);
+    setFeedback(`Đã lên lịch ôn lại "${activeCard.termEn}" sau ${updated.intervalDays} ngày (+5 XP).`);
+    setCards((prev) => prev.filter((_, i) => i !== cardIdx));
+    setCardIdx(0);
+    setFlipped(false);
   }
 
   const filteredGlossary = glossary.filter(

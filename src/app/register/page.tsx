@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Ship, ArrowRight } from 'lucide-react';
+import { registerWithEmail } from '@/lib/client-store';
 
 const CAREER_GOALS = [
   { slug: 'freight-forwarding', label: 'Freight Forwarding – Giao nhận vận tải quốc tế' },
@@ -30,26 +31,16 @@ export default function RegisterPage() {
     setError('');
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name,
-          email,
-          password,
-          selectedRoadmapSlug: roadmapSlug,
-          careerGoal: CAREER_GOALS.find((g) => g.slug === roadmapSlug)?.label,
-        }),
+      await registerWithEmail({
+        name,
+        email,
+        password,
+        selectedRoadmapSlug: roadmapSlug,
+        careerGoal: CAREER_GOALS.find((g) => g.slug === roadmapSlug)?.label,
       });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Đăng ký thất bại.');
-      } else {
-        router.push('/dashboard');
-        router.refresh();
-      }
-    } catch {
-      setError('Không thể kết nối máy chủ.');
+      router.push('/dashboard');
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Đăng ký thất bại.');
     } finally {
       setLoading(false);
     }

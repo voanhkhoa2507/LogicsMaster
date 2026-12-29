@@ -29,6 +29,7 @@ import {
   ChevronRight,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { logoutUser } from '@/lib/client-store';
 import { cn, computeLevelFromXp } from '@/lib/utils';
 
 export interface NavUser {
@@ -75,9 +76,8 @@ export function AppShell({
   const lvl = computeLevelFromXp(user?.xp ?? 0);
 
   async function handleLogout() {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    await logoutUser();
     router.push('/');
-    router.refresh();
   }
 
   const sidebarContent = (

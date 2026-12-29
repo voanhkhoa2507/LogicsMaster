@@ -1,21 +1,16 @@
-import { prisma } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
+'use client';
+
+import React from 'react';
 import { AppShell } from '@/components/layout/AppShell';
 import { RoadmapExplorer } from '@/components/roadmaps/RoadmapExplorer';
+import { useAuth } from '@/context/AuthContext';
+import { STATIC_ROADMAPS } from '@/lib/curriculum';
 import { safeJsonParse } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
+export default function RoadmapsPage() {
+  const { user, navUser } = useAuth();
 
-export default async function RoadmapsPage() {
-  const [user, rawRoadmaps] = await Promise.all([
-    getCurrentUser(),
-    prisma.roadmap.findMany({
-      orderBy: { orderIndex: 'asc' },
-      include: { _count: { select: { stages: true } } },
-    }),
-  ]);
-
-  const roadmaps = rawRoadmaps.map((r) => ({
+  const roadmaps = STATIC_ROADMAPS.map((r) => ({
     id: r.id,
     slug: r.slug,
     titleVi: r.titleVi,
@@ -24,11 +19,11 @@ export default async function RoadmapsPage() {
     descriptionVi: r.descriptionVi,
     targetRoles: safeJsonParse<string[]>(r.targetRolesJson, []),
     estimatedWeeks: r.estimatedWeeks,
-    stageCount: r._count.stages,
+    stageCount: r.stages.length,
   }));
 
   return (
-    <AppShell user={user} pageTitle="Lộ trình Nghề nghiệp Logistics (19 Roadmaps)">
+    <AppShell user={navUser} pageTitle="Lộ trình Nghề nghiệp Logistics (19 Roadmaps)">
       <RoadmapExplorer
         roadmaps={roadmaps}
         selectedSlug={user?.selectedRoadmapSlug || null}

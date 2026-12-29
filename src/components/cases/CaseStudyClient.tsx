@@ -5,6 +5,10 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, AlertTriangle, CheckCircle2, XCircle, Send, Scale } from 'lucide-react';
 import type { CaseDecisionNode, CaseGradeResult, CaseRubricWeight } from '@/lib/case-grader';
+import { useAuth } from '@/context/AuthContext';
+import { submitCaseAttempt } from '@/lib/client-store';
+import { CASE_BY_SLUG } from '@/lib/curriculum';
+import { safeJsonParse } from '@/lib/utils';
 
 interface CaseClientProps {
   caseStudy: {
@@ -31,6 +35,7 @@ interface CaseClientProps {
 
 export function CaseStudyClient({ caseStudy, loggedIn }: CaseClientProps) {
   const router = useRouter();
+  const { user, caseAttempts, addCaseAttemptLocal } = useAuth();
   const [selectedChoices, setSelectedChoices] = useState<Record<string, string>>({});
   const [writtenAnalysis, setWrittenAnalysis] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -41,29 +46,26 @@ export function CaseStudyClient({ caseStudy, loggedIn }: CaseClientProps) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!loggedIn) {
+    if (!loggedIn || !user) {
       router.push('/login');
       return;
     }
     setSubmitting(true);
     setErrorMsg('');
     try {
-      const res = await fetch(`/api/cases/${caseStudy.slug}/submit`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ selectedChoices, writtenAnalysis }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setErrorMsg(data.error || 'Chấm điểm thất bại.');
-      } else {
-        setResult(data.result);
-        setOptimalSolution(data.optimalSolutionVi);
-        setTakeaways(data.takeaways || []);
-        router.refresh();
-      }
-    } catch {
-      setErrorMsg('Lỗi kết nối máy chủ.');
+      const res = await submitCaseAttempt(
+        user.id,
+        caseStudy.slug,
+        { selectedChoices, writtenAnalysis },
+        caseAttempts
+      );
+      addCaseAttemptLocal(res.attempt, res.xpAwarded);
+      setResult(res.grade);
+      const staticCase = CASE_BY_SLUG.get(caseStudy.slug);
+      setOptimalSolution(staticCase?.optimalSolutionVi || '');
+      setTakeaways(staticCase ? safeJsonParse<string[]>(staticCase.takeawaysJson, []) : []);
+    } catch (err: unknown) {
+      setErrorMsg((err as Error)?.message || 'Chấm điểm thất bại.');
     } finally {
       setSubmitting(false);
     }

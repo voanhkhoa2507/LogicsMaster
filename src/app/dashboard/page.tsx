@@ -1,5 +1,8 @@
+'use client';
+
+import React, { useEffect } from 'react';
 import Link from 'next/link';
-import { redirect } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 import {
   BookOpen,
   FlaskConical,
@@ -14,88 +17,75 @@ import {
   Clock,
   Target,
 } from 'lucide-react';
-import { prisma } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
 import { AppShell } from '@/components/layout/AppShell';
 import { CompetencyRadarChart, StudyTrendChart } from '@/components/charts/AnalyticsCharts';
+import { useAuth } from '@/context/AuthContext';
+import {
+  STATIC_LESSONS,
+  STATIC_LABS,
+  STATIC_CASES,
+  ROADMAP_BY_SLUG,
+  LESSON_BY_ID,
+  LAB_BY_ID,
+} from '@/lib/curriculum';
 import { computeLevelFromXp, safeJsonParse } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
-
-export default async function DashboardPage() {
-  const user = await getCurrentUser();
-  if (!user) redirect('/login');
-
-  const [
+export default function DashboardPage() {
+  const router = useRouter();
+  const {
+    loading,
+    user,
+    navUser,
     badges,
-    completedLessons,
-    inProgressLesson,
-    totalLessons,
+    lessonProgress,
+    flashcardReviews,
     labSubmissions,
-    totalLabs,
     caseAttempts,
-    totalCases,
     examAttempts,
-    activeExam,
-    dueCardsCount,
-    selectedRoadmap,
-  ] = await Promise.all([
-    prisma.userBadge.findMany({ where: { userId: user.id }, orderBy: { earnedAt: 'desc' } }),
-    prisma.lessonProgress.findMany({
-      where: { userId: user.id, status: 'COMPLETED' },
-      include: { lesson: { include: { chapter: { include: { course: true } } } } },
-    }),
-    prisma.lessonProgress.findFirst({
-      where: { userId: user.id, status: 'IN_PROGRESS' },
-      include: { lesson: true },
-      orderBy: { updatedAt: 'desc' },
-    }),
-    prisma.lesson.count(),
-    prisma.labSubmission.findMany({
-      where: { userId: user.id },
-      include: { lab: true },
-      orderBy: { submittedAt: 'desc' },
-    }),
-    prisma.lab.count(),
-    prisma.caseAttempt.findMany({
-      where: { userId: user.id },
-      include: { caseStudy: true },
-      orderBy: { submittedAt: 'desc' },
-    }),
-    prisma.caseStudy.count(),
-    prisma.examAttempt.findMany({
-      where: { userId: user.id, status: 'SUBMITTED' },
-      include: { exam: true },
-      orderBy: { submittedAt: 'desc' },
-    }),
-    prisma.examAttempt.findFirst({
-      where: { userId: user.id, status: 'IN_PROGRESS', expiresAt: { gt: new Date() } },
-      include: { exam: true },
-      orderBy: { startedAt: 'desc' },
-    }),
-    prisma.flashcardReview.count({
-      where: { userId: user.id, nextReviewAt: { lte: new Date() } },
-    }),
-    user.selectedRoadmapSlug
-      ? prisma.roadmap.findUnique({
-          where: { slug: user.selectedRoadmapSlug },
-          include: { stages: { orderBy: { level: 'asc' } } },
-        })
-      : Promise.resolve(null),
-  ]);
+  } = useAuth();
+
+  useEffect(() => {
+    if (!loading && !user) {
+      router.replace('/login');
+    }
+  }, [loading, user, router]);
+
+  if (loading || !user) {
+    return (
+      <AppShell user={navUser} pageTitle="Dashboard Học tập Cá nhân">
+        <div className="card-surface p-8 text-center text-sm text-slate-500">
+          Đang đồng bộ tiến độ học tập từ bộ nhớ cục bộ...
+        </div>
+      </AppShell>
+    );
+  }
+
+  const completedLessons = lessonProgress.filter((p) => p.status === 'COMPLETED');
+  const inProgressRow = lessonProgress.find((p) => p.status === 'IN_PROGRESS') || null;
+  const inProgressLesson = inProgressRow ? LESSON_BY_ID.get(inProgressRow.lessonId) : null;
+
+  const submittedExams = examAttempts.filter((a) => a.status !== 'IN_PROGRESS');
+  const activeExam = examAttempts.find(
+    (a) => a.status === 'IN_PROGRESS' && new Date(a.expiresAt).getTime() > Date.now()
+  );
+  const dueCardsCount = flashcardReviews.filter(
+    (f) => new Date(f.nextReviewAt).getTime() <= Date.now()
+  ).length;
+  const selectedRoadmap = user.selectedRoadmapSlug
+    ? ROADMAP_BY_SLUG.get(user.selectedRoadmapSlug) || null
+    : null;
 
   const passedLabIds = new Set(labSubmissions.filter((l) => l.passed).map((l) => l.labId));
   const uniqueCases = new Set(caseAttempts.map((c) => c.caseStudyId));
   const avgExamScore =
-    examAttempts.length > 0
-      ? Math.round(examAttempts.reduce((s, a) => s + a.scorePercent, 0) / examAttempts.length)
+    submittedExams.length > 0
+      ? Math.round(submittedExams.reduce((s, a) => s + a.scorePercent, 0) / submittedExams.length)
       : 0;
 
   const studyHours = (user.studyMinutes / 60).toFixed(1);
   const weeklyPct = Math.min(100, Math.round((Number(studyHours) / Math.max(1, user.weeklyGoalHours)) * 100));
   const lvl = computeLevelFromXp(user.xp);
 
-  // Domain competency aggregation from exam topics + labs
   const domainScores: Record<string, number[]> = {
     Incoterms: [],
     'Ocean Freight': [],
@@ -105,10 +95,17 @@ export default async function DashboardPage() {
     'Supply Chain': [],
   };
   for (const l of labSubmissions) {
-    const key = l.lab.domain === 'Documentation' ? 'Incoterms' : l.lab.domain === 'Freight Forwarding' ? 'Ocean Freight' : l.lab.domain;
+    const lab = LAB_BY_ID.get(l.labId);
+    if (!lab) continue;
+    const key =
+      lab.domain === 'Documentation'
+        ? 'Incoterms'
+        : lab.domain === 'Freight Forwarding'
+          ? 'Ocean Freight'
+          : lab.domain;
     if (domainScores[key]) domainScores[key].push(l.score);
   }
-  for (const a of examAttempts) {
+  for (const a of submittedExams) {
     const tb = safeJsonParse<Array<{ domain: string; pct: number }>>(a.topicBreakdownJson, []);
     for (const t of tb) {
       if (domainScores[t.domain]) domainScores[t.domain].push(t.pct);
@@ -121,19 +118,16 @@ export default async function DashboardPage() {
 
   const weakTopics = radarData.filter((d) => d.score < 65).slice(0, 3);
   const trendPoints =
-    examAttempts.length > 0
-      ? examAttempts
+    submittedExams.length > 0
+      ? submittedExams
           .slice(0, 6)
           .reverse()
           .map((a, i) => ({ label: `Lần ${i + 1}`, score: a.scorePercent }))
-      : [
-          { label: 'Lab 1', score: labSubmissions[0]?.score || 0 },
-        ];
+      : [{ label: 'Lab 1', score: labSubmissions[0]?.score || 0 }];
 
   return (
-    <AppShell user={user} pageTitle="Dashboard Học tập Cá nhân">
+    <AppShell user={navUser} pageTitle="Dashboard Học tập Cá nhân">
       <div className="space-y-6">
-        {/* Welcome + Resume Learning ("Đang học dở") Banner */}
         <div className="rounded-2xl bg-gradient-to-r from-navy-900 via-navy-800 to-[#0e3f52] p-6 text-white shadow-elevated">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="space-y-1.5">
@@ -150,7 +144,7 @@ export default async function DashboardPage() {
             <div className="flex flex-wrap gap-2.5">
               {activeExam && (
                 <Link
-                  href={`/exams/attempts/${activeExam.id}/take`}
+                  href={`/exams/take?id=${encodeURIComponent(activeExam.id)}`}
                   className="inline-flex items-center gap-2 rounded-lg bg-signal-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-signal-700 transition"
                 >
                   <PlayCircle className="h-4 w-4" />
@@ -159,11 +153,11 @@ export default async function DashboardPage() {
               )}
               {inProgressLesson ? (
                 <Link
-                  href={`/lessons/${inProgressLesson.lesson.slug}`}
+                  href={`/lessons/${inProgressLesson.slug}`}
                   className="inline-flex items-center gap-2 rounded-lg bg-teal-500 px-4 py-2.5 text-sm font-semibold text-white hover:bg-teal-400 transition"
                 >
                   <PlayCircle className="h-4 w-4" />
-                  Học tiếp: {inProgressLesson.lesson.titleVi.slice(0, 28)}...
+                  Học tiếp: {inProgressLesson.titleVi.slice(0, 28)}...
                 </Link>
               ) : (
                 <Link href="/courses" className="btn-primary">
@@ -199,10 +193,10 @@ export default async function DashboardPage() {
         <div className="grid grid-cols-2 lg:grid-cols-6 gap-3">
           {[
             { label: 'Tổng giờ học', value: `${studyHours}h`, sub: `Mục tiêu ${user.weeklyGoalHours}h/tuần`, icon: Clock, color: 'text-sky-600' },
-            { label: 'Bài học xong', value: `${completedLessons.length}/${totalLessons}`, sub: 'Giáo trình 10 phần', icon: BookOpen, color: 'text-teal-600' },
-            { label: 'Lab đạt chuẩn', value: `${passedLabIds.size}/${totalLabs}`, sub: `${labSubmissions.length} lượt nộp`, icon: FlaskConical, color: 'text-signal-600' },
-            { label: 'Case đã giải', value: `${uniqueCases.size}/${totalCases}`, sub: 'Rubric đa tiêu chí', icon: Briefcase, color: 'text-indigo-600' },
-            { label: 'Điểm thi TB', value: `${avgExamScore}%`, sub: `${examAttempts.length} bài đã nộp`, icon: ClipboardCheck, color: 'text-emerald-600' },
+            { label: 'Bài học xong', value: `${completedLessons.length}/${STATIC_LESSONS.length}`, sub: 'Giáo trình 10 phần', icon: BookOpen, color: 'text-teal-600' },
+            { label: 'Lab đạt chuẩn', value: `${passedLabIds.size}/${STATIC_LABS.length}`, sub: `${labSubmissions.length} lượt nộp`, icon: FlaskConical, color: 'text-signal-600' },
+            { label: 'Case đã giải', value: `${uniqueCases.size}/${STATIC_CASES.length}`, sub: 'Rubric đa tiêu chí', icon: Briefcase, color: 'text-indigo-600' },
+            { label: 'Điểm thi TB', value: `${avgExamScore}%`, sub: `${submittedExams.length} bài đã nộp`, icon: ClipboardCheck, color: 'text-emerald-600' },
             { label: 'Thẻ cần ôn', value: `${dueCardsCount}`, sub: 'Spaced Repetition', icon: Zap, color: 'text-amber-600' },
           ].map((k) => {
             const Icon = k.icon;
@@ -275,7 +269,7 @@ export default async function DashboardPage() {
               </Link>
             </div>
             <div className="grid sm:grid-cols-2 gap-2.5">
-              {(selectedRoadmap?.stages || []).slice(0, 4).map((st: any) => {
+              {(selectedRoadmap?.stages || []).slice(0, 4).map((st) => {
                 const unlocked = user.xp >= st.unlockMinXp;
                 return (
                   <Link

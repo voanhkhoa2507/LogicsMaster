@@ -10,6 +10,7 @@ prisma/*.db-journal
 *firebase-adminsdk*.json
 *.local.txt
 .firebase/
+firebase-debug*.log
 .vercel
 .vercel*
 *.tsbuildinfo

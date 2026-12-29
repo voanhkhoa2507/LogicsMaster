@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Ship, Lock, Mail, ArrowRight, ShieldCheck, GraduationCap, User } from 'lucide-react';
+import { loginWithEmail } from '@/lib/client-store';
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,20 +18,10 @@ export default function LoginPage() {
     setError('');
     setLoading(true);
     try {
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setError(data.error || 'Đăng nhập thất bại.');
-      } else {
-        router.push(data.user.role === 'ADMIN' ? '/admin' : '/dashboard');
-        router.refresh();
-      }
-    } catch {
-      setError('Không thể kết nối máy chủ.');
+      const profile = await loginWithEmail(email, password);
+      router.push(profile.role === 'ADMIN' ? '/admin' : '/dashboard');
+    } catch (err: unknown) {
+      setError((err as Error)?.message || 'Đăng nhập thất bại.');
     } finally {
       setLoading(false);
     }

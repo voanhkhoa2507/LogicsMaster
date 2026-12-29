@@ -14,7 +14,15 @@ import {
   ArrowDown,
   Lock,
 } from 'lucide-react';
-import { formatDurationSeconds } from '@/lib/utils';
+import { formatDurationSeconds, safeJsonParse } from '@/lib/utils';
+import { useAuth } from '@/context/AuthContext';
+import {
+  fetchExamAttemptById,
+  saveExamAttemptProgress,
+  submitExamAttempt,
+} from '@/lib/client-store';
+import { EXAM_BY_ID } from '@/lib/curriculum';
+import type { ExamAttemptItem } from '@/lib/types';
 
 interface ExamQuestionDTO {
   id: string;
@@ -32,7 +40,9 @@ interface ExamQuestionDTO {
 
 export function ExamRunnerClient({ attemptId }: { attemptId: string }) {
   const router = useRouter();
+  const { user, examAttempts, allQuestions, examOverrides, upsertExamAttemptLocal } = useAuth();
   const [loading, setLoading] = useState(true);
+  const [attemptObj, setAttemptObj] = useState<ExamAttemptItem | null>(null);
   const [title, setTitle] = useState('');
   const [mode, setMode] = useState('SIMULATION');
   const [questions, setQuestions] = useState<ExamQuestionDTO[]>([]);
@@ -52,23 +62,52 @@ export function ExamRunnerClient({ attemptId }: { attemptId: string }) {
 
   useEffect(() => {
     async function load() {
-      const res = await fetch(`/api/exams/attempts/${attemptId}`);
-      if (!res.ok) {
+      let att: ExamAttemptItem | null =
+        examAttempts.find((a) => a.id === attemptId) || null;
+      if (!att) {
+        att = await fetchExamAttemptById(attemptId);
+      }
+      if (!att) {
         router.push('/exams');
         return;
       }
-      const data = await res.json();
-      if (data.attempt.status === 'SUBMITTED') {
-        router.replace(`/exams/attempts/${attemptId}`);
+      if (att.status !== 'IN_PROGRESS') {
+        router.replace(`/exams/result?id=${encodeURIComponent(attemptId)}`);
         return;
       }
-      setTitle(data.attempt.titleVi);
-      setMode(data.attempt.mode);
-      setQuestions(data.questions);
 
-      // Merge server answers with any fresher localStorage snapshot
-      let mergedAnswers = data.attempt.answers || {};
-      let mergedFlags = data.attempt.flaggedIds || [];
+      setAttemptObj(att);
+      const exam = att.examId ? EXAM_BY_ID.get(att.examId) : null;
+      setTitle(exam?.titleVi || att.customTitle || 'Bài thi LogiMaster');
+      setMode(att.mode);
+
+      const qMap = new Map(allQuestions.map((x) => [x.id, x]));
+      const qIds = safeJsonParse<string[]>(att.questionIdsJson, []);
+      const loadedQuestions: ExamQuestionDTO[] = qIds
+        .map((id) => qMap.get(id))
+        .filter((x): x is NonNullable<typeof x> => Boolean(x))
+        .map((item) => ({
+          id: item.id,
+          code: item.code,
+          type: item.type,
+          domain: item.domain,
+          topic: item.topic,
+          difficulty: item.difficulty,
+          promptVi: item.promptVi,
+          promptEn: item.promptEn,
+          exhibit: item.exhibitJson
+            ? safeJsonParse<{ title: string; rows: Array<{ label: string; value: string }> } | null>(
+                item.exhibitJson,
+                null
+              )
+            : null,
+          options: safeJsonParse<unknown>(item.optionsJson, []),
+          points: item.points,
+        }));
+      setQuestions(loadedQuestions);
+
+      let mergedAnswers = safeJsonParse<Record<string, unknown>>(att.answersJson, {});
+      let mergedFlags = safeJsonParse<string[]>(att.flaggedIdsJson, []);
       try {
         const cached = localStorage.getItem(storageKey);
         if (cached) {
@@ -80,29 +119,32 @@ export function ExamRunnerClient({ attemptId }: { attemptId: string }) {
         }
       } catch {}
 
-      // Initialize default order arrays for PROCESS_SEQUENCING questions
-      for (const q of data.questions as ExamQuestionDTO[]) {
-        if (q.type === 'PROCESS_SEQUENCING' && !Array.isArray(mergedAnswers[q.id]) && Array.isArray(q.options)) {
-          mergedAnswers[q.id] = [...q.options];
+      for (const item of loadedQuestions) {
+        if (
+          item.type === 'PROCESS_SEQUENCING' &&
+          !Array.isArray(mergedAnswers[item.id]) &&
+          Array.isArray(item.options)
+        ) {
+          mergedAnswers[item.id] = [...item.options];
         }
       }
 
       setAnswers(mergedAnswers);
       setFlaggedIds(mergedFlags);
-      const exp = new Date(data.attempt.expiresAt).getTime();
+      const exp = new Date(att.expiresAt).getTime();
       setExpiresAtMs(exp);
       setSecondsLeft(Math.max(0, Math.floor((exp - Date.now()) / 1000)));
       setLoading(false);
     }
     load();
-  }, [attemptId, router, storageKey]);
+  }, [attemptId, router, storageKey, allQuestions, examAttempts]);
 
   const handleSubmit = useCallback(
     async (isAuto = false) => {
-      if (submitting || autoSubmittedRef.current) return;
+      if (submitting || autoSubmittedRef.current || !attemptObj || !user) return;
       if (!isAuto) {
-        const answeredCount = questions.filter((q) => {
-          const v = answers[q.id];
+        const answeredCount = questions.filter((item) => {
+          const v = answers[item.id];
           return v !== undefined && v !== null && v !== '' && (!Array.isArray(v) || v.length > 0);
         }).length;
         const ok = window.confirm(
@@ -113,24 +155,44 @@ export function ExamRunnerClient({ attemptId }: { attemptId: string }) {
       autoSubmittedRef.current = true;
       setSubmitting(true);
       try {
-        await fetch(`/api/exams/attempts/${attemptId}/submit`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ answers }),
-        });
+        const spent = Math.max(
+          1,
+          Math.floor((Date.now() - new Date(attemptObj.startedAt).getTime()) / 1000)
+        );
+        const { updated, xpAwarded } = await submitExamAttempt(
+          user.id,
+          attemptObj,
+          { answers, flaggedIds, timeSpentSeconds: spent, autoExpired: isAuto },
+          allQuestions,
+          examOverrides
+        );
+        upsertExamAttemptLocal(updated, xpAwarded);
         try {
           localStorage.removeItem(storageKey);
         } catch {}
-        router.replace(`/exams/attempts/${attemptId}`);
+        router.replace(`/exams/result?id=${encodeURIComponent(attemptId)}`);
       } catch {
         autoSubmittedRef.current = false;
         setSubmitting(false);
       }
     },
-    [answers, attemptId, questions, router, storageKey, submitting]
+    [
+      answers,
+      attemptId,
+      attemptObj,
+      allQuestions,
+      examOverrides,
+      flaggedIds,
+      questions,
+      router,
+      storageKey,
+      submitting,
+      upsertExamAttemptLocal,
+      user,
+    ]
   );
 
-  // Live countdown anchored to server expiresAt
+  // Live countdown anchored to expiresAt
   useEffect(() => {
     if (loading) return;
     const iv = setInterval(() => {
@@ -150,12 +212,19 @@ export function ExamRunnerClient({ attemptId }: { attemptId: string }) {
     } catch {}
     if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     saveTimerRef.current = setTimeout(async () => {
-      const res = await fetch(`/api/exams/attempts/${attemptId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers: nextAnswers, flaggedIds: nextFlags }),
-      });
-      setSavedNotice(res.ok ? '✓ Đã tự động lưu' : 'Lưu cục bộ');
+      try {
+        const spent = attemptObj
+          ? Math.max(0, Math.floor((Date.now() - new Date(attemptObj.startedAt).getTime()) / 1000))
+          : 0;
+        await saveExamAttemptProgress(attemptId, {
+          answers: nextAnswers,
+          flaggedIds: nextFlags,
+          timeSpentSeconds: spent,
+        });
+        setSavedNotice('✓ Đã tự động lưu');
+      } catch {
+        setSavedNotice('Lưu cục bộ');
+      }
     }, 600);
   }
 

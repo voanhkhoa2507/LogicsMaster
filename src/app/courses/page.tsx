@@ -1,51 +1,36 @@
+'use client';
+
+import React from 'react';
 import Link from 'next/link';
 import { BookOpen, Clock, CheckCircle2, ArrowRight, RotateCw, Layers } from 'lucide-react';
-import { prisma } from '@/lib/db';
-import { getCurrentUser } from '@/lib/auth';
 import { AppShell } from '@/components/layout/AppShell';
+import { useAuth } from '@/context/AuthContext';
 import { safeJsonParse } from '@/lib/utils';
 
-export const dynamic = 'force-dynamic';
-
-export default async function CoursesPage() {
-  const [user, courses] = await Promise.all([
-    getCurrentUser(),
-    prisma.course.findMany({
-      where: { published: true },
-      orderBy: [{ termNumber: 'asc' }, { orderIndex: 'asc' }],
-      include: {
-        chapters: {
-          orderBy: { orderIndex: 'asc' },
-          include: {
-            lessons: { orderBy: { orderIndex: 'asc' }, select: { id: true, slug: true, titleVi: true, estimatedMinutes: true } },
-          },
-        },
-      },
-    }),
-  ]);
-
-  const completedSet = new Set<string>();
-  if (user) {
-    const progs = await prisma.lessonProgress.findMany({
-      where: { userId: user.id, status: 'COMPLETED' },
-      select: { lessonId: true },
-    });
-    for (const p of progs) completedSet.add(p.lessonId);
-  }
+export default function CoursesPage() {
+  const { navUser, lessonProgress, allCourses } = useAuth();
+  const completedSet = new Set(
+    lessonProgress.filter((p) => p.status === 'COMPLETED').map((p) => p.lessonId)
+  );
 
   const terms = [1, 2, 3].map((num) => {
-    const list = courses.filter((c) => c.termNumber === num);
+    const list = allCourses.filter((c) => c.published && c.termNumber === num);
     return {
       num,
       titleVi: list[0]?.termTitleVi || `Kỳ ${num}`,
       titleEn: list[0]?.termTitleEn || `Term ${num}`,
-      color: num === 1 ? 'from-blue-600 to-navy-900' : num === 2 ? 'from-teal-600 to-navy-900' : 'from-signal-600 to-navy-900',
+      color:
+        num === 1
+          ? 'from-blue-600 to-navy-900'
+          : num === 2
+            ? 'from-teal-600 to-navy-900'
+            : 'from-signal-600 to-navy-900',
       courses: list,
     };
   });
 
   return (
-    <AppShell user={user} pageTitle="Thư viện Giáo trình 3 Kỳ">
+    <AppShell user={navUser} pageTitle="Thư viện Giáo trình 3 Kỳ">
       <div className="space-y-7">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
@@ -65,11 +50,10 @@ export default async function CoursesPage() {
           </Link>
         </div>
 
-        {/* 3-Term Hardcover Summary Cards */}
         <div className="grid md:grid-cols-3 gap-4">
           {terms.map((t) => {
             const lessonTotal = t.courses.reduce(
-              (s: number, c: any) => s + c.chapters.reduce((ss: number, ch: any) => ss + ch.lessons.length, 0),
+              (s, c) => s + c.chapters.reduce((ss, ch) => ss + ch.lessons.length, 0),
               0
             );
             return (
@@ -90,7 +74,6 @@ export default async function CoursesPage() {
           })}
         </div>
 
-        {/* Term Sections */}
         {terms.map((t) => (
           <section key={t.num} id={`term-${t.num}`} className="space-y-4">
             <div className="flex items-center gap-2 border-b border-slate-200 pb-2 dark:border-[#1e314b]">
@@ -100,8 +83,8 @@ export default async function CoursesPage() {
 
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
               {t.courses.map((course) => {
-                const lessons = course.chapters.flatMap((ch: any) => ch.lessons);
-                const done = lessons.filter((l: any) => completedSet.has(l.id)).length;
+                const lessons = course.chapters.flatMap((ch) => ch.lessons);
+                const done = lessons.filter((l) => completedSet.has(l.id)).length;
                 const pct = lessons.length > 0 ? Math.round((done / lessons.length) * 100) : 0;
                 const certTags = safeJsonParse<string[]>(course.certTagsJson, []);
 
@@ -130,9 +113,8 @@ export default async function CoursesPage() {
                         ))}
                       </div>
 
-                      {/* Quick Lesson Links */}
                       <div className="mt-4 space-y-1.5 border-t border-slate-100 pt-3 dark:border-[#1e314b]">
-                        {lessons.map((l: any) => (
+                        {lessons.map((l) => (
                           <Link
                             key={l.id}
                             href={`/lessons/${l.slug}`}
