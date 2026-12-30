@@ -26,6 +26,10 @@ import {
   ClipboardCheck,
   LayoutGrid,
   Zap,
+  Paperclip,
+  Download,
+  FileSpreadsheet,
+  Landmark,
 } from 'lucide-react';
 import type { LabFieldRule, LabGradeOutput } from '@/lib/lab-grader';
 import { EOQCostChart } from '@/components/charts/AnalyticsCharts';
@@ -34,6 +38,9 @@ import { LogisticsWorldMap } from '@/components/simulation/LogisticsWorldMap';
 import { DocumentWorkbench } from '@/components/labs/DocumentWorkbench';
 import { OpsInboxPanel, type OpsReplyOption } from '@/components/simulation/OpsInboxPanel';
 import { StepMentorDrawer } from '@/components/simulation/StepMentorDrawer';
+import { AttachmentViewerModal } from '@/components/simulation/AttachmentViewerModal';
+import { getAttachmentsBySlug } from '@/lib/lab-attachments';
+import { downloadAttachmentFile } from '@/lib/attachment-export';
 import {
   EnterpriseControlTower,
   DEFAULT_CAPSTONE_STATE,
@@ -188,8 +195,16 @@ export function LabWorkspaceClient({
     DOC_WORKBENCH_DEFAULT_TYPES.has(lab.labType) ? 'DOC' : 'FORM'
   );
 
-  // Contextual Mentor Sidekick (#6)
+  // Contextual Mentor Sidekick (#6) & Authentic Dossier Viewer
   const [mentorOpen, setMentorOpen] = useState(false);
+  const dossierFiles = useMemo(() => getAttachmentsBySlug(lab.slug), [lab.slug]);
+  const [openAttachmentId, setOpenAttachmentId] = useState<string | null>(null);
+  const [readAttachmentIds, setReadAttachmentIds] = useState<string[]>([]);
+
+  const handleOpenAttachment = (id: string) => {
+    setOpenAttachmentId(id);
+    setReadAttachmentIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
 
   // Restore persisted simulation session once mounted
   useEffect(() => {
@@ -360,6 +375,63 @@ export function LabWorkspaceClient({
   // Shared reference sidebar block used in Step 3
   const renderReferencePanel = () => (
     <div className="space-y-3">
+      {/* Authentic Clickable Dossier Attachments */}
+      {dossierFiles.length > 0 && (
+        <div className="card-surface overflow-hidden">
+          <div className="bg-[#0a1628] text-white px-3.5 py-2 font-mono text-[10px] font-bold uppercase flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5">
+              <Paperclip className="h-3.5 w-3.5 text-petrol-300" />
+              Hồ sơ Đính kèm ({dossierFiles.length})
+            </span>
+            <span className="text-slate-400">
+              {dossierFiles.filter((f) => readAttachmentIds.includes(f.id)).length}/{dossierFiles.length} đã xem
+            </span>
+          </div>
+          <div className="p-2 space-y-1.5">
+            {dossierFiles.map((att) => {
+              const isSheet = att.kind === 'SPREADSHEET';
+              const isSwift = att.kind === 'SWIFT_MT700';
+              const isRead = readAttachmentIds.includes(att.id);
+              return (
+                <div
+                  key={att.id}
+                  onClick={() => handleOpenAttachment(att.id)}
+                  className={cn(
+                    'flex items-center gap-2 rounded-md border px-2.5 py-2 cursor-pointer transition text-xs',
+                    isRead
+                      ? 'border-emerald-200 bg-emerald-50/40 hover:border-emerald-400 dark:border-emerald-900/60 dark:bg-emerald-950/20'
+                      : 'border-slate-200 bg-slate-50/60 hover:border-petrol-500 dark:border-slate-700 dark:bg-[#112035]'
+                  )}
+                >
+                  {isSheet ? (
+                    <FileSpreadsheet className="h-4 w-4 text-emerald-600 shrink-0" />
+                  ) : isSwift ? (
+                    <Landmark className="h-4 w-4 text-violet-600 shrink-0" />
+                  ) : (
+                    <FileText className="h-4 w-4 text-sky-600 shrink-0" />
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[11px] font-bold text-navy-900 dark:text-white truncate">{att.displayTitleVi}</div>
+                    <div className="font-mono text-[9.5px] text-slate-500 truncate">{att.filename}</div>
+                  </div>
+                  <button
+                    type="button"
+                    title={`Tải về ${att.filename}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      downloadAttachmentFile(att);
+                    }}
+                    className="rounded p-1 text-slate-400 hover:bg-white hover:text-petrol-700 dark:hover:bg-[#0c1726]"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {summaryTable && (
         <div className="card-surface overflow-hidden">
           <div className="bg-[#eff2f5] dark:bg-[#0f1d30] px-3.5 py-2 font-mono text-[10px] font-bold uppercase text-slate-600 dark:text-slate-300 border-b border-[#dce2ea] dark:border-slate-800">
@@ -601,20 +673,15 @@ export function LabWorkspaceClient({
       {showStep1 && (
         <div className="grid lg:grid-cols-12 gap-4 items-start">
           <div className="lg:col-span-7 space-y-4">
-            {emailData ? (
-              <OpsInboxPanel
-                from={emailData.from}
-                subject={emailData.subject}
-                body={emailData.body}
-                attachments={attachments}
-                replyOptions={buildLabReplyOptions(lab.code)}
-              />
-            ) : (
-              <div className="card-surface p-5 space-y-2 text-sm">
-                <h2 className="font-bold text-navy-900 dark:text-white">Mô tả Nhiệm vụ</h2>
-                <p className="text-slate-700 dark:text-slate-200 leading-relaxed">{lab.summaryVi}</p>
-              </div>
-            )}
+            <OpsInboxPanel
+              from={emailData?.from || 'ops-director@logimaster3pl.vn (Ops Control Tower)'}
+              subject={emailData?.subject || `[JOB BRIEF] ${lab.code}: ${lab.titleVi}`}
+              body={emailData?.body || lab.summaryVi}
+              attachments={dossierFiles}
+              readAttachmentIds={readAttachmentIds}
+              onOpenAttachment={handleOpenAttachment}
+              replyOptions={buildLabReplyOptions(lab.code)}
+            />
 
             <div className="card-surface p-4 space-y-2">
               <div className="text-xs font-bold text-navy-900 dark:text-white">Mục tiêu bạn cần hoàn thành:</div>
@@ -1177,6 +1244,15 @@ export function LabWorkspaceClient({
         scenario={scenario}
         relatedLessonSlug={lab.relatedLessonSlug}
         returnPath={`/labs/${lab.slug}`}
+      />
+
+      {/* Authentic Interactive Dossier Viewer Modal */}
+      <AttachmentViewerModal
+        attachments={dossierFiles}
+        activeId={openAttachmentId}
+        readIds={readAttachmentIds}
+        onSelect={handleOpenAttachment}
+        onClose={() => setOpenAttachmentId(null)}
       />
 
       {/* Worked Example Modal (Independent Non-Spoiler Shipment) */}

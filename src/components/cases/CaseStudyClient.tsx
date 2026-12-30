@@ -19,11 +19,17 @@ import {
   Mail,
   Compass,
   ClipboardCheck,
+  Paperclip,
+  FileText,
+  FileSpreadsheet,
+  Landmark,
 } from 'lucide-react';
 import type { CaseDecisionNode, CaseGradeResult, CaseRubricWeight } from '@/lib/case-grader';
 import { SimulationVisualStage } from '@/components/simulation/SimulationVisualStage';
 import { OpsInboxPanel, type OpsReplyOption } from '@/components/simulation/OpsInboxPanel';
 import { StepMentorDrawer } from '@/components/simulation/StepMentorDrawer';
+import { AttachmentViewerModal } from '@/components/simulation/AttachmentViewerModal';
+import { getAttachmentsBySlug } from '@/lib/lab-attachments';
 import { useAuth } from '@/context/AuthContext';
 import {
   submitCaseAttempt,
@@ -111,6 +117,14 @@ export function CaseStudyClient({ caseStudy, loggedIn }: CaseClientProps) {
 
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [mentorOpen, setMentorOpen] = useState(false);
+  const dossierFiles = useMemo(() => getAttachmentsBySlug(caseStudy.slug), [caseStudy.slug]);
+  const [openAttachmentId, setOpenAttachmentId] = useState<string | null>(null);
+  const [readAttachmentIds, setReadAttachmentIds] = useState<string[]>([]);
+
+  const handleOpenAttachment = (id: string) => {
+    setOpenAttachmentId(id);
+    setReadAttachmentIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
 
   useEffect(() => {
     if (!scenario) return;
@@ -282,7 +296,9 @@ export function CaseStudyClient({ caseStudy, loggedIn }: CaseClientProps) {
               body={caseStudy.contextVi}
               alertNote={caseStudy.problemTriggerVi}
               isUrgent
-              attachments={['Booking_Original.pdf', 'Incident_Advisory.pdf']}
+              attachments={dossierFiles}
+              readAttachmentIds={readAttachmentIds}
+              onOpenAttachment={handleOpenAttachment}
               replyOptions={replyOptions}
               onInsertReply={(txt) => {
                 setWrittenAnalysis((prev) => (prev ? `${prev}\n\n${txt}` : txt));
@@ -418,6 +434,32 @@ export function CaseStudyClient({ caseStudy, loggedIn }: CaseClientProps) {
               hideInlineIncidentPanel
               swimlaneHeightClass="h-[380px]"
             />
+          )}
+
+          {/* Compact Evidence Attachment Strip in Step 2 */}
+          {dossierFiles.length > 0 && (
+            <div className="card-surface px-4 py-2.5 flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[10px] font-bold uppercase text-slate-500 flex items-center gap-1 mr-1">
+                <Paperclip className="h-3.5 w-3.5 text-petrol-600" /> Hồ sơ bằng chứng:
+              </span>
+              {dossierFiles.map((att) => (
+                <button
+                  key={att.id}
+                  type="button"
+                  onClick={() => handleOpenAttachment(att.id)}
+                  className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-semibold text-navy-900 hover:border-petrol-500 hover:bg-petrol-50/50 transition dark:border-slate-700 dark:bg-[#112035] dark:text-slate-100"
+                >
+                  {att.kind === 'SPREADSHEET' ? (
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : att.kind === 'SWIFT_MT700' ? (
+                    <Landmark className="h-3.5 w-3.5 text-violet-600" />
+                  ) : (
+                    <FileText className="h-3.5 w-3.5 text-sky-600" />
+                  )}
+                  <span>{att.displayTitleVi}</span>
+                </button>
+              ))}
+            </div>
           )}
 
           {/* ONE SINGLE UNIFIED DECISION PANEL */}
@@ -615,6 +657,15 @@ export function CaseStudyClient({ caseStudy, loggedIn }: CaseClientProps) {
         scenario={scenario}
         relatedLessonSlug={caseStudy.relatedLessonSlug}
         returnPath={`/cases/${caseStudy.slug}`}
+      />
+
+      {/* Authentic Interactive Dossier Viewer Modal */}
+      <AttachmentViewerModal
+        attachments={dossierFiles}
+        activeId={openAttachmentId}
+        readIds={readAttachmentIds}
+        onSelect={handleOpenAttachment}
+        onClose={() => setOpenAttachmentId(null)}
       />
     </div>
   );

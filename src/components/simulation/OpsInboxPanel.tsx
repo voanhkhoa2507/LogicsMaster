@@ -9,7 +9,14 @@ import {
   CheckCircle2,
   XCircle,
   MessageSquare,
+  FileText,
+  FileSpreadsheet,
+  Landmark,
+  Download,
+  ExternalLink,
 } from 'lucide-react';
+import type { DossierAttachment } from '@/lib/lab-attachments';
+import { downloadAttachmentFile } from '@/lib/attachment-export';
 import { cn } from '@/lib/utils';
 
 export interface OpsReplyOption {
@@ -28,6 +35,8 @@ export function OpsInboxPanel({
   timeLabel = 'Hôm nay · 08:30',
   isUrgent = false,
   attachments = [],
+  readAttachmentIds = [],
+  onOpenAttachment,
   alertNote,
   replyOptions,
   onInsertReply,
@@ -38,7 +47,9 @@ export function OpsInboxPanel({
   body: string;
   timeLabel?: string;
   isUrgent?: boolean;
-  attachments?: string[];
+  attachments?: DossierAttachment[];
+  readAttachmentIds?: string[];
+  onOpenAttachment?: (id: string) => void;
   alertNote?: string;
   replyOptions?: OpsReplyOption[];
   onInsertReply?: (text: string) => void;
@@ -88,18 +99,92 @@ export function OpsInboxPanel({
         )}
 
         {attachments.length > 0 && (
-          <div className="flex flex-wrap items-center gap-1.5 pt-1">
-            <span className="text-[10px] font-mono uppercase text-slate-400 flex items-center gap-1 mr-1">
-              <Paperclip className="h-3 w-3" /> Đính kèm:
-            </span>
-            {attachments.map((att) => (
-              <span
-                key={att}
-                className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-700 dark:border-slate-700 dark:bg-[#112035] dark:text-slate-300"
-              >
-                {att}
+          <div className="pt-2 border-t border-slate-100 dark:border-slate-800 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-[10.5px] font-mono font-bold uppercase text-slate-500 flex items-center gap-1.5">
+                <Paperclip className="h-3.5 w-3.5 text-petrol-600" />
+                Hồ sơ đính kèm ({attachments.length} file thật — nhấn để mở)
               </span>
-            ))}
+              <span className="text-[10px] font-mono text-slate-400">
+                Đã đọc {attachments.filter((a) => readAttachmentIds.includes(a.id)).length}/{attachments.length}
+              </span>
+            </div>
+            <div className="grid sm:grid-cols-2 gap-2">
+              {attachments.map((att) => {
+                const isSheet = att.kind === 'SPREADSHEET';
+                const isSwift = att.kind === 'SWIFT_MT700';
+                const isRead = readAttachmentIds.includes(att.id);
+                return (
+                  <div
+                    key={att.id}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => onOpenAttachment?.(att.id)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        onOpenAttachment?.(att.id);
+                      }
+                    }}
+                    className={cn(
+                      'group flex items-start gap-2.5 rounded-lg border p-2.5 text-left transition cursor-pointer',
+                      isRead
+                        ? 'border-emerald-300 bg-emerald-50/40 hover:border-emerald-500 dark:border-emerald-800/70 dark:bg-emerald-950/20'
+                        : 'border-slate-200 bg-slate-50/70 hover:border-petrol-500 hover:bg-petrol-50/40 dark:border-slate-700 dark:bg-[#112035]'
+                    )}
+                  >
+                    <div
+                      className={cn(
+                        'flex h-9 w-9 shrink-0 items-center justify-center rounded-md',
+                        isSheet
+                          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300'
+                          : isSwift
+                            ? 'bg-violet-100 text-violet-700 dark:bg-violet-950/70 dark:text-violet-300'
+                            : 'bg-sky-100 text-sky-700 dark:bg-sky-950/70 dark:text-sky-300'
+                      )}
+                    >
+                      {isSheet ? (
+                        <FileSpreadsheet className="h-4 w-4" />
+                      ) : isSwift ? (
+                        <Landmark className="h-4 w-4" />
+                      ) : (
+                        <FileText className="h-4 w-4" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[11px] font-bold text-navy-900 dark:text-white truncate flex items-center gap-1">
+                        <span className="truncate">{att.displayTitleVi}</span>
+                        <ExternalLink className="h-3 w-3 shrink-0 text-slate-400 group-hover:text-petrol-600" />
+                      </div>
+                      <div className="font-mono text-[9.5px] text-slate-500 truncate mt-0.5">{att.filename}</div>
+                      <div className="flex items-center justify-between gap-2 mt-1">
+                        <span className="font-mono text-[9px] text-slate-400">{att.fileSizeLabel}</span>
+                        {isRead ? (
+                          <span className="inline-flex items-center gap-0.5 text-[9.5px] font-semibold text-emerald-600">
+                            <CheckCircle2 className="h-3 w-3" /> Đã xem
+                          </span>
+                        ) : (
+                          <span className="text-[9.5px] font-semibold text-petrol-700 dark:text-petrol-300">
+                            Mở xem
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      title={`Tải về ${att.filename}`}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        downloadAttachmentFile(att);
+                      }}
+                      className="rounded p-1 text-slate-400 hover:bg-white hover:text-petrol-700 dark:hover:bg-[#0c1726] shrink-0"
+                    >
+                      <Download className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
           </div>
         )}
 
