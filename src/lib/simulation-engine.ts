@@ -81,14 +81,24 @@ export function hydrateSimulationState(
 ): SimulationState {
   if (!saved) return createInitialSimulationState(scenario);
   const base = createInitialSimulationState(scenario);
+  const resolvedDecisions = saved.resolvedDecisions || {};
+  const hydratedMetrics = safeJsonParse(saved.metricsJson, base.metrics);
+  const metrics =
+    Object.keys(resolvedDecisions).length === 0 && (scenario.initialRiskLevel || scenario.initialLcCompliance)
+      ? {
+          ...hydratedMetrics,
+          riskLevel: scenario.initialRiskLevel || hydratedMetrics.riskLevel,
+          lcCompliance: scenario.initialLcCompliance || hydratedMetrics.lcCompliance,
+        }
+      : hydratedMetrics;
   return {
     scenarioId: scenario.id,
     currentNodeId: saved.currentNodeId || base.currentNodeId,
     completedNodeIds: Array.isArray(saved.completedNodeIds) ? saved.completedNodeIds : [],
     activeIncidentId: saved.activeIncidentId || null,
     activeBranchTag: saved.activeBranchTag || null,
-    resolvedDecisions: saved.resolvedDecisions || {},
-    metrics: safeJsonParse(saved.metricsJson, base.metrics),
+    resolvedDecisions,
+    metrics,
     eventLog: safeJsonParse(saved.eventLogJson, base.eventLog),
     updatedAt: saved.updatedAt || base.updatedAt,
   };

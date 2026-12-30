@@ -397,7 +397,7 @@ export function LogisticsWorldMap({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+        <div className="flex items-center gap-1.5 overflow-x-auto pt-3 pb-1.5 px-0.5">
           {orderedNodes.map((node, idx) => {
             const kind = resolveStationKind(node, sceneKey);
             const isSectionActive = Boolean(activeSection && node.linkedSection === activeSection);
