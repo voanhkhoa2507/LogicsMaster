@@ -83,9 +83,11 @@ export const DEFAULT_CAPSTONE_STATE: CapstoneTowerState = {
 export function EnterpriseControlTower({
   state,
   onChange,
+  onAlertsChange,
 }: {
   state: CapstoneTowerState;
   onChange: (next: CapstoneTowerState) => void;
+  onAlertsChange?: (alertCount: number) => void;
 }) {
   const [dept, setDept] = useState<DeptId>('sales');
 
@@ -117,12 +119,16 @@ export function EnterpriseControlTower({
     return list;
   }, [state.containerId, state.incoterm, state.insuranceClause, docsReady, docPct, grossProfit, marginPct]);
 
+  React.useEffect(() => {
+    if (onAlertsChange) onAlertsChange(alerts.length);
+  }, [alerts.length, onAlertsChange]);
+
   const deptTabs: Array<{ id: DeptId; label: string; icon: React.FC<{ className?: string }> }> = [
     { id: 'sales', label: '1. Sales', icon: Briefcase },
     { id: 'pricing', label: '2. Pricing', icon: DollarSign },
     { id: 'ops', label: '3. Operations', icon: Ship },
-    { id: 'docs', label: '4. Docs', icon: FileText },
-    { id: 'wh', label: '5. WH & Truck', icon: Truck },
+    { id: 'wh', label: '4. WH & Truck', icon: Truck },
+    { id: 'docs', label: '5. Docs', icon: FileText },
     { id: 'customs', label: '6. Customs', icon: ShieldCheck },
     { id: 'pod', label: '7. Dest Agent', icon: MapPin },
     { id: 'fin', label: '8. Finance', icon: BarChart3 },
@@ -149,12 +155,12 @@ export function EnterpriseControlTower({
             <span className="text-slate-400 text-[10px] block">DOC VALIDATION</span>
             <span className={cn('font-bold', docsReady ? 'text-emerald-400' : 'text-amber-300')}>{docPct}%</span>
           </div>
-          <div className="rounded bg-white/10 px-2.5 py-1">
-            <span className="text-slate-400 text-[10px] block">GROSS PROFIT</span>
-            <span className={cn('font-bold', grossProfit >= 0 ? 'text-emerald-400' : 'text-rose-400')}>
-              ${grossProfit.toLocaleString()} ({marginPct.toFixed(1)}%)
-            </span>
-          </div>
+            <div className="rounded bg-white/10 px-2.5 py-1">
+              <span className="text-slate-400 text-[10px] block">P&amp;L SANDBOX</span>
+              <span className={cn('font-bold', grossProfit >= 0 ? 'text-emerald-400' : 'text-rose-400')}>
+                {dept === 'fin' ? `$${grossProfit.toLocaleString()} (${marginPct.toFixed(1)}%)` : 'Mở tab 8'}
+              </span>
+            </div>
           <div className={cn('rounded px-2.5 py-1', alerts.length > 0 ? 'bg-rose-600/80' : 'bg-emerald-600/70')}>
             <span className="text-[10px] block opacity-85">ALERTS</span>
             <span className="font-bold">{alerts.length}</span>
@@ -273,12 +279,12 @@ export function EnterpriseControlTower({
               </select>
             </div>
             <div className="panel-inset p-3 space-y-1">
-              <div className="font-mono text-[10px] uppercase text-slate-500">SOLAS VGM Live Calculation</div>
-              <div className="font-mono text-lg font-extrabold text-navy-900 dark:text-white tabular-nums">
-                {vgmKg.toLocaleString()} kg
+              <div className="font-mono text-[10px] uppercase text-slate-500">Gợi ý SOLAS VGM</div>
+              <div className="font-mono text-sm font-bold text-navy-900 dark:text-white">
+                Cargo GW + Tare {state.containerId} ({container.tareKg.toLocaleString()} kg)
               </div>
               <div className="text-[11px] text-slate-500">
-                Cargo GW ({cargoGwKg.toLocaleString()} kg) + Tare {state.containerId} ({container.tareKg.toLocaleString()} kg)
+                Hãy tự cộng để điền vào mục <strong>2. Booking &amp; VGM</strong> bên dưới.
               </div>
             </div>
           </div>
@@ -369,7 +375,7 @@ export function EnterpriseControlTower({
             {!docsReady ? (
               <div className="flex items-center gap-2 rounded-md border border-rose-300 bg-rose-50 px-3 py-2.5 text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">
                 <Lock className="h-4 w-4 shrink-0" />
-                <span>Chặn thông quan: Vui lòng hoàn tất xác thực 6/6 chứng từ tại tab <strong>4. Docs</strong> (hiện {docPct}%).</span>
+                <span>Chặn thông quan: Vui lòng hoàn tất xác thực 6/6 chứng từ tại tab <strong>5. Docs</strong> (hiện {docPct}%).</span>
               </div>
             ) : (
               <button

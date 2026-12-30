@@ -172,17 +172,20 @@ export function ProcessMapCanvas({
   onStateChange,
   returnPath,
   heightClass = 'h-[430px]',
+  hideInlineIncidentPanel = false,
 }: {
   scenario: SimulationScenario;
   state: SimulationState;
   onStateChange: (next: SimulationState) => void;
   returnPath: string;
   heightClass?: string;
+  hideInlineIncidentPanel?: boolean;
 }) {
   const [mounted, setMounted] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<0.5 | 1 | 2>(1);
   const [stepByStep, setStepByStep] = useState(true);
+  const [showMiniMap, setShowMiniMap] = useState(false);
   const [layers, setLayers] = useState<Record<FlowType, boolean>>({
     PHYSICAL: true,
     INFORMATION: true,
@@ -474,12 +477,28 @@ export function ProcessMapCanvas({
             );
           })}
 
-          {scenario.incidents.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setShowMiniMap((v) => !v)}
+            className={cn(
+              'rounded border px-2 py-1 text-[11px] font-semibold transition',
+              showMiniMap
+                ? 'border-petrol-600 bg-petrol-50 text-petrol-700 dark:bg-petrol-950/60 dark:text-petrol-300'
+                : 'border-slate-300 bg-white text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:bg-[#0c1726] dark:text-slate-300'
+            )}
+          >
+            MiniMap
+          </button>
+
+          {!hideInlineIncidentPanel && scenario.incidents.length > 0 && (
             <button
               type="button"
               onClick={() => {
                 setPlaying(false);
-                onStateChange(triggerManualIncident(scenario, state));
+                const next = triggerManualIncident(scenario, state);
+                onStateChange(next);
+                const incNode = scenario.nodes.find((n) => n.id === next.currentNodeId);
+                if (incNode) setInspectedNode(incNode);
               }}
               className="inline-flex items-center gap-1 rounded border border-rose-400 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 hover:bg-rose-100 dark:border-rose-600 dark:bg-rose-950/50 dark:text-rose-300"
             >
@@ -523,6 +542,9 @@ export function ProcessMapCanvas({
       {/* Main Canvas + Side Node Inspector */}
       <div className="relative flex flex-col lg:flex-row">
         <div className={cn('flex-1 min-w-0 relative bg-[#f8fafb] dark:bg-[#060d17]', heightClass)}>
+          <div className="pointer-events-none absolute top-2 right-2 z-10 rounded bg-white/90 px-2 py-0.5 font-mono text-[10px] text-slate-500 border border-slate-200 dark:bg-[#0c1726]/90 dark:border-slate-700 dark:text-slate-400">
+            Dùng nút +/− để thu phóng (không cướp cuộn trang)
+          </div>
           {mounted ? (
             <ReactFlow
               nodes={rfNodes}
@@ -532,23 +554,27 @@ export function ProcessMapCanvas({
               fitViewOptions={{ padding: 0.14, maxZoom: 1 }}
               minZoom={0.35}
               maxZoom={1.5}
+              zoomOnScroll={false}
+              preventScrolling={false}
               nodesDraggable={false}
               nodesConnectable={false}
             >
               <Background gap={24} size={1} color="rgba(100,116,139,0.16)" />
               <Controls showInteractive={false} />
-              <MiniMap
-                pannable
-                zoomable
-                nodeColor={(n) => {
-                  if (n.type === 'swimlane') return 'transparent';
-                  const d = n.data as CustomNodeData;
-                  if (d.status === 'incident') return '#dc2626';
-                  if (d.status === 'active') return '#0e7490';
-                  if (d.status === 'done') return '#10b981';
-                  return '#94a3b8';
-                }}
-              />
+              {showMiniMap && (
+                <MiniMap
+                  pannable
+                  zoomable
+                  nodeColor={(n) => {
+                    if (n.type === 'swimlane') return 'transparent';
+                    const d = n.data as CustomNodeData;
+                    if (d.status === 'incident') return '#dc2626';
+                    if (d.status === 'active') return '#0e7490';
+                    if (d.status === 'done') return '#10b981';
+                    return '#94a3b8';
+                  }}
+                />
+              )}
             </ReactFlow>
           ) : (
             <div className="h-full flex items-center justify-center text-xs text-slate-500">
@@ -557,9 +583,9 @@ export function ProcessMapCanvas({
           )}
         </div>
 
-        {/* Node Detail Inspector Panel (All 13 Required Fields) */}
+        {/* Node Detail Inspector Panel (All 13 Required Fields, never clipped!) */}
         {inspectedNode && (
-          <aside className="lg:w-[340px] w-full border-t lg:border-t-0 lg:border-l border-[#dce2ea] bg-white dark:border-slate-800 dark:bg-[#0c1726] max-h-[430px] overflow-y-auto p-4 space-y-3 text-xs">
+          <aside className="lg:w-[350px] w-full border-t lg:border-t-0 lg:border-l border-[#dce2ea] bg-white dark:border-slate-800 dark:bg-[#0c1726] lg:max-h-[560px] overflow-y-auto p-4 space-y-3 text-xs">
             <div className="flex items-start justify-between gap-2 pb-2 border-b border-slate-100 dark:border-slate-800">
               <div>
                 <span className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-navy-900 text-petrol-300">
@@ -642,15 +668,15 @@ export function ProcessMapCanvas({
         )}
       </div>
 
-      {/* Inline Incident Resolution Panel (When Simulation Hits Disruption!) */}
-      {activeIncident && (
+      {/* Inline Incident Resolution Panel (No spoilers on unselected choices!) */}
+      {!hideInlineIncidentPanel && activeIncident && (
         <div className="border-t-2 border-rose-500 bg-rose-50/90 p-4 dark:bg-rose-950/40 space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex items-start gap-2">
               <ShieldAlert className="h-5 w-5 text-rose-600 shrink-0 mt-0.5" />
               <div>
                 <div className="font-mono text-[10px] font-bold uppercase text-rose-700 dark:text-rose-300">
-                  SỰ CỐ {activeIncident.severity} — MÔ PHỎNG TẠM DỪNG CHỜ QUYẾT ĐỊNH
+                  SỰ CỐ {activeIncident.severity} — CHỌN PHƯƠNG ÁN XỬ LÝ
                 </div>
                 <h4 className="text-sm font-bold text-navy-900 dark:text-white">{activeIncident.titleVi}</h4>
                 <p className="text-xs text-slate-700 dark:text-slate-200 mt-0.5">{activeIncident.causeVi}</p>
@@ -666,7 +692,7 @@ export function ProcessMapCanvas({
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-2">
-            {activeIncident.options.map((opt) => (
+            {activeIncident.options.map((opt, idx) => (
               <button
                 key={opt.id}
                 type="button"
@@ -676,17 +702,12 @@ export function ProcessMapCanvas({
                 }}
                 className="rounded-md border border-slate-300 bg-white p-3 text-left text-xs hover:border-petrol-600 hover:bg-petrol-50/40 transition dark:border-slate-700 dark:bg-[#0c1726] dark:hover:border-petrol-400"
               >
+                <div className="font-mono text-[10px] font-bold text-slate-400 mb-1">
+                  Phương án {String.fromCharCode(65 + idx)}
+                </div>
                 <div className="font-semibold text-navy-900 dark:text-white leading-snug">{opt.labelVi}</div>
-                <div className="mt-2 flex flex-wrap gap-1.5 font-mono text-[10px]">
-                  <span className={opt.costDeltaUsd > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-emerald-700'}>
-                    ΔCost: {opt.costDeltaUsd >= 0 ? '+' : ''}${opt.costDeltaUsd}
-                  </span>
-                  <span>·</span>
-                  <span>ΔETA: {opt.etaDeltaDays >= 0 ? '+' : ''}{opt.etaDeltaDays}d</span>
-                  <span>·</span>
-                  <span className={opt.lcCompliance === 'VIOLATED' ? 'text-rose-600 font-bold' : 'text-emerald-700 dark:text-emerald-400'}>
-                    L/C: {opt.lcCompliance}
-                  </span>
+                <div className="mt-2 text-[10px] font-semibold text-petrol-700 dark:text-petrol-300">
+                  Chọn để xem hệ quả →
                 </div>
               </button>
             ))}

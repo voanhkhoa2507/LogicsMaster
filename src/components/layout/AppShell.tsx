@@ -379,7 +379,7 @@ export function AppShell({
             <button
               type="button"
               onClick={() => setCmdOpen(true)}
-              className="hidden md:inline-flex items-center gap-1.5 rounded-md border border-[#dce2ea] bg-[#eff2f5] px-2.5 py-1 text-xs text-slate-600 hover:border-petrol-500/50 dark:border-slate-700 dark:bg-[#112035] dark:text-slate-300"
+              className="inline-flex lg:hidden items-center gap-1.5 rounded-md border border-[#dce2ea] bg-[#eff2f5] px-2.5 py-1 text-xs text-slate-600 hover:border-petrol-500/50 dark:border-slate-700 dark:bg-[#112035] dark:text-slate-300"
             >
               <Search className="h-3.5 w-3.5" />
               <span>{t('Tìm nhanh', 'Search')}</span>

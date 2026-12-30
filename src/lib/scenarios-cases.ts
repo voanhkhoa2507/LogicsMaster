@@ -42,6 +42,9 @@ export const BLANK_SAILING_SCENARIO: SimulationScenario = {
   id: 'ff-blank-sailing-delay',
   code: 'CASE-FF-01',
   type: 'CASE',
+  worldScene: 'OCEAN_EXPORT',
+  initialRiskLevel: 'HIGH',
+  initialLcCompliance: 'AT_RISK',
   titleVi: 'Xử lý Khủng hoảng Blank Sailing trước Hạn L/C 5 Ngày',
   subtitleVi: 'Lựa chọn phương án sẽ trực tiếp rẽ nhánh trên sơ đồ, thay đổi ETD/ETA, Chi phí, Tuân thủ L/C & Hài lòng khách hàng.',
   telemetry: {
@@ -68,16 +71,13 @@ export const BLANK_SAILING_SCENARIO: SimulationScenario = {
     { id: 'bs_3', stepNumber: 3, laneId: bsLaneIds[2], ...nodePos(2, 2), titleVi: 'SỰ CỐ: Blank Sailing (Hủy chuyến)', department: 'Carrier Desk', responsibleParty: 'Carrier Ops', primaryFlow: 'INFORMATION', inputs: ['Weather & Port Congestion'], requiredActions: ['Phát thông báo cut-run sáng 18/06'], outputs: ['Blank Sailing Notice'], documents: ['Carrier Advisory Notice'], nextStepSummary: 'Forwarder phải ra quyết định trong ngày 18/06.', potentialRisks: ['Trễ L/C phạt $1,200+ & uy tín'], commonMistakes: ['Chậm thông báo cho khách hàng'], relatedLessonSlug: 'ocean-freight-fcl-lcl-bl', shipmentStatusText: 'KHẨN CẤP: Tàu MV OCEAN NOVA bị hủy!', costImpactUsd: 0, durationHint: 'Sáng 18/06' },
 
     // Branch 1: FEEDER (Optimal)
-    { id: 'bs_b_feeder', stepNumber: 4, laneId: bsLaneIds[3], ...nodePos(3, 3), titleVi: 'Nhánh A: Feeder qua Singapore (21/06)', department: 'Feeder Ops', responsibleParty: 'CS & Feeder Desk', primaryFlow: 'PHYSICAL', inputs: ['Khách duyệt +$600', 'Check L/C Transshipment'], requiredActions: ['Chuyển 2×40\'HC sang Feeder sớm', 'Nộp lại SI/VGM mới'], outputs: ['On-Board B/L 21/06'], documents: ['Revised B/C', 'New VGM/SI'], nextStepSummary: 'Nộp L/C đúng hạn tại Ngân hàng.', potentialRisks: ['Kiểm tra L/C có cấm Transshipment không'], commonMistakes: ['Đổi tàu nhưng không nộp lại SI/VGM'], relatedLessonSlug: 'international-sales-contract-lc', shipmentStatusText: 'Đang trung chuyển Feeder via SIN (+$600)', costImpactUsd: 600, durationHint: 'ETD 21/06 (+1d)', isPhysicalMarker: true, branchTag: 'FEEDER_OPT' },
+    { id: 'bs_b_feeder', stepNumber: 4, laneId: bsLaneIds[3], ...nodePos(3, 3), titleVi: 'Phương án A: Xin duyệt Feeder 21/06', department: 'Feeder Ops', responsibleParty: 'CS & Feeder Desk', primaryFlow: 'PHYSICAL', inputs: ['Khách duyệt văn bản +$600', 'Check L/C Transshipment'], requiredActions: ['Chuyển 2×40\'HC sang Feeder sớm', 'Nộp lại SI/VGM mới'], outputs: ['On-Board B/L 21/06'], documents: ['Revised B/C', 'New VGM/SI'], nextStepSummary: 'Nộp L/C đúng hạn tại Ngân hàng.', potentialRisks: ['Kiểm tra L/C có cấm Transshipment không'], commonMistakes: ['Đổi tàu nhưng không nộp lại SI/VGM'], relatedLessonSlug: 'international-sales-contract-lc', shipmentStatusText: 'Đang trung chuyển Feeder via SIN (+$600)', costImpactUsd: 600, durationHint: 'ETD 21/06 (+1d)', isPhysicalMarker: true, branchTag: 'FEEDER_OPT' },
 
     // Branch 2: WAIT DIRECT (Negative)
-    { id: 'bs_b_wait', stepNumber: 4, laneId: bsLaneIds[2], ...nodePos(2, 3), titleVi: 'Nhánh B: Chờ Tàu Direct sau (27/06)', department: 'Carrier Desk', responsibleParty: 'CS Staff', primaryFlow: 'PHYSICAL', inputs: ['Giữ nguyên chuyến tuần sau'], requiredActions: ['Đẩy lịch rời bến sang 27/06 (trễ 3 ngày L/C!)'], outputs: ['Late B/L 27/06'], documents: ['Delayed B/C'], nextStepSummary: 'L/C BẤT HỢP LỆ — Ngân hàng từ chối!', potentialRisks: ['Vi phạm cứng Latest Shipment Date'], commonMistakes: ['Tiết kiệm $600 để mất $1,200+ phạt L/C'], relatedLessonSlug: 'international-sales-contract-lc', shipmentStatusText: 'Trễ hạn L/C 3 ngày!', costImpactUsd: 1200, durationHint: 'ETD 27/06 (+7d)', isPhysicalMarker: true, branchTag: 'WAIT_DIRECT' },
+    { id: 'bs_b_wait', stepNumber: 4, laneId: bsLaneIds[2], ...nodePos(2, 3), titleVi: 'Phương án B: Chờ Tàu Direct sau (27/06)', department: 'Carrier Desk', responsibleParty: 'CS Staff', primaryFlow: 'PHYSICAL', inputs: ['Giữ nguyên chuyến tuần sau'], requiredActions: ['Đẩy lịch rời bến sang 27/06'], outputs: ['Late B/L 27/06'], documents: ['Delayed B/C'], nextStepSummary: 'Kiểm tra tính hợp lệ tại Ngân hàng L/C.', potentialRisks: ['Vi phạm cứng Latest Shipment Date'], commonMistakes: ['Tiết kiệm phụ phí ngắn hạn gây thiệt hại L/C'], relatedLessonSlug: 'international-sales-contract-lc', shipmentStatusText: 'Trễ hạn L/C 3 ngày!', costImpactUsd: 1200, durationHint: 'ETD 27/06 (+7d)', isPhysicalMarker: true, branchTag: 'WAIT_DIRECT' },
 
-    // Branch 3: SWITCH CARRIER (Acceptable)
-    { id: 'bs_b_switch', stepNumber: 4, laneId: bsLaneIds[3], ...nodePos(3, 3), titleVi: 'Nhánh C: Đổi Hãng tàu Spot (22/06)', department: 'Procurement', responsibleParty: 'Pricing Lead', primaryFlow: 'PHYSICAL', inputs: ['Spot rate cao hơn +$950'], requiredActions: ['Hủy booking cũ, đặt hãng mới ETD 22/06'], outputs: ['New Carrier B/L 22/06'], documents: ['New Carrier B/C'], nextStepSummary: 'Kịp L/C nhưng đội chi phí $950.', potentialRisks: ['Phí hủy booking cũ'], commonMistakes: ['Chưa xin duyệt chênh lệch giá'], relatedLessonSlug: 'ocean-freight-fcl-lcl-bl', shipmentStatusText: 'Đã chuyển hãng tàu (+$950)', costImpactUsd: 950, durationHint: 'ETD 22/06 (+2d)', isPhysicalMarker: true, branchTag: 'SWITCH_CARRIER' },
-
-    // Branch 4: AMEND LC (Acceptable/High Cost)
-    { id: 'bs_b_amend', stepNumber: 4, laneId: bsLaneIds[4], ...nodePos(4, 3), titleVi: 'Nhánh D: Đàm phán Sửa L/C (+$1,200)', department: 'Trade Finance', responsibleParty: 'Shipper & Bank', primaryFlow: 'FINANCIAL', inputs: ['Yêu cầu gia hạn Latest Ship Date'], requiredActions: ['Trả phí Amendment $1,200 & chờ ngân hàng duyệt'], outputs: ['Amended L/C'], documents: ['L/C Amendment MT707'], nextStepSummary: 'Xuất tàu 27/06 an toàn L/C nhưng trễ hàng.', potentialRisks: ['Khách đích không đồng ý sửa L/C'], commonMistakes: ['Chờ duyệt quá sát ngày tàu chạy'], relatedLessonSlug: 'international-sales-contract-lc', shipmentStatusText: 'Đang sửa L/C MT707 (+$1,200)', costImpactUsd: 1200, durationHint: 'ETA +7d', branchTag: 'AMEND_LC' },
+    // Branch 3: SWITCH CARRIER / UNAUTHORIZED (Acceptable/Risky)
+    { id: 'bs_b_switch', stepNumber: 4, laneId: bsLaneIds[3], ...nodePos(3, 3), titleVi: 'Phương án C: Tự ý đổi Feeder không báo khách', department: 'Procurement', responsibleParty: 'CS / Ops', primaryFlow: 'PHYSICAL', inputs: ['Đổi sang Feeder +$600 chưa duyệt'], requiredActions: ['Chuyển lịch sớm nhưng thiếu phê duyệt văn bản'], outputs: ['Revised B/L 21/06'], documents: ['New B/C (No PO)'], nextStepSummary: 'Tranh chấp thu lại chi phí phát sinh.', potentialRisks: ['Khách từ chối trả $600 ngoài báo giá'], commonMistakes: ['Chi phí phát sinh chưa xin duyệt văn bản'], relatedLessonSlug: 'ocean-freight-fcl-lcl-bl', shipmentStatusText: 'Đã chuyển Feeder nhưng chưa có duyệt khách', costImpactUsd: 600, durationHint: 'ETD 21/06 (+1d)', isPhysicalMarker: true, branchTag: 'SWITCH_CARRIER' },
 
     { id: 'bs_5', stepNumber: 5, laneId: bsLaneIds[4], ...nodePos(4, 4), titleVi: 'Kiểm tra & Thanh toán L/C', department: 'L/C Bank', responsibleParty: 'Trade Finance Officer', primaryFlow: 'FINANCIAL', inputs: ['Full Set B/L + Transshipment Check'], requiredActions: ['Đối chiếu UCP 600: On-Board Date ≤ 24/06'], outputs: ['Payment Decision'], documents: ['B/L, CI, P/L, L/C'], nextStepSummary: 'Cập cảng Rotterdam & bàn giao.', potentialRisks: ['Từ chối thanh toán nếu trễ ngày'], commonMistakes: ['Sai số Vessel/Voyage'], relatedLessonSlug: 'international-sales-contract-lc', shipmentStatusText: 'Đang thẩm định chứng từ L/C', costImpactUsd: 0, durationHint: '3 ngày' },
     { id: 'bs_6', stepNumber: 6, laneId: bsLaneIds[5], ...nodePos(5, 5), titleVi: 'Cập Rotterdam & Bàn giao Consignee', department: 'Consignee', responsibleParty: 'Nordic Home BV', primaryFlow: 'PHYSICAL', inputs: ['D/O & Arrival Notice'], requiredActions: ['Nhận 2×40\'HC & đánh giá SLA'], outputs: ['POD & CSAT'], documents: ['Arrival Notice', 'POD'], nextStepSummary: 'Tổng kết bài học.', potentialRisks: ['Mất khách hàng lớn nếu trễ mùa bán'], commonMistakes: ['Thiếu hậu kiểm KPI CSAT'], relatedLessonSlug: 'ocean-freight-fcl-lcl-bl', shipmentStatusText: 'Hoàn tất giao hàng tại Rotterdam', costImpactUsd: 0, durationHint: '1 ngày', isPhysicalMarker: true },
@@ -89,10 +89,8 @@ export const BLANK_SAILING_SCENARIO: SimulationScenario = {
     edge('be_f2', 'bs_b_feeder', 'bs_5', 'INFORMATION', 'B/L 21/06 ✓', 'FEEDER_OPT'),
     edge('be_w1', 'bs_3', 'bs_b_wait', 'PHYSICAL', 'Chờ 27/06', 'WAIT_DIRECT'),
     edge('be_w2', 'bs_b_wait', 'bs_5', 'FINANCIAL', 'Vi phạm L/C!', 'WAIT_DIRECT'),
-    edge('be_s1', 'bs_3', 'bs_b_switch', 'PHYSICAL', '+$950 · 22/06', 'SWITCH_CARRIER'),
-    edge('be_s2', 'bs_b_switch', 'bs_5', 'INFORMATION', 'B/L 22/06 ✓', 'SWITCH_CARRIER'),
-    edge('be_a1', 'bs_3', 'bs_b_amend', 'FINANCIAL', 'Phí sửa $1,200', 'AMEND_LC'),
-    edge('be_a2', 'bs_b_amend', 'bs_5', 'FINANCIAL', 'MT707 OK', 'AMEND_LC'),
+    edge('be_s1', 'bs_3', 'bs_b_switch', 'PHYSICAL', 'Đổi không báo', 'SWITCH_CARRIER'),
+    edge('be_s2', 'bs_b_switch', 'bs_5', 'INFORMATION', 'B/L 21/06', 'SWITCH_CARRIER'),
     edge('be_end', 'bs_5', 'bs_6', 'PHYSICAL', 'Arrival RTM'),
   ],
   initialTimeline: [
@@ -114,8 +112,8 @@ export const BLANK_SAILING_SCENARIO: SimulationScenario = {
       ],
       options: [
         {
-          id: 'bs_opt_feeder',
-          labelVi: 'Phương án A (Tối ưu): Xin duyệt văn bản chuyển sang Feeder 21/06 qua Singapore (+$600), kiểm tra Transshipment UCP 600 & cập nhật VGM/SI.',
+          id: 'opt_a',
+          labelVi: 'Trình bày 2 phương án (Feeder 21/06 +$600 vs Chờ 27/06 trễ L/C) kèm phân tích rủi ro để khách duyệt bằng văn bản ngay trong sáng 18/06.',
           branchTag: 'FEEDER_OPT',
           quality: 'OPTIMAL',
           consequenceVi: 'Kịp hạn L/C (On-Board 21/06 ≤ 24/06), tiết kiệm $600 so với phí sửa L/C và được khách đánh giá cao tính chủ động.',
@@ -129,38 +127,8 @@ export const BLANK_SAILING_SCENARIO: SimulationScenario = {
           score: 100,
         },
         {
-          id: 'bs_opt_switch',
-          labelVi: 'Phương án C (Chấp nhận được): Đổi sang hãng tàu Spot khác (ETD 22/06, phụ phí +$950).',
-          branchTag: 'SWITCH_CARRIER',
-          quality: 'ACCEPTABLE',
-          consequenceVi: 'Kịp hạn L/C & đi tuyến nhanh hơn nhưng tốn thêm $350 so với đi Feeder nội bộ.',
-          costDeltaUsd: 950,
-          etdDeltaDays: 2,
-          etaDeltaDays: 1,
-          transshipmentAdded: 'Direct (Alt Carrier)',
-          lcCompliance: 'PASS',
-          customerSatisfactionDelta: 2,
-          riskLevel: 'MEDIUM',
-          score: 75,
-        },
-        {
-          id: 'bs_opt_amend',
-          labelVi: 'Phương án D (Chi phí cao): Đàm phán sửa đổi L/C gia hạn ngày giao hàng (+$1,200) và đi tàu 27/06.',
-          branchTag: 'AMEND_LC',
-          quality: 'ACCEPTABLE',
-          consequenceVi: 'Tránh bất hợp lệ L/C nhưng đội chi phí $1,200 và giao hàng trễ 7 ngày làm ảnh hưởng kế hoạch bán hàng của đối tác.',
-          costDeltaUsd: 1200,
-          etdDeltaDays: 7,
-          etaDeltaDays: 7,
-          transshipmentAdded: 'Direct (Delayed)',
-          lcCompliance: 'AT_RISK',
-          customerSatisfactionDelta: -18,
-          riskLevel: 'MEDIUM',
-          score: 55,
-        },
-        {
-          id: 'bs_opt_wait',
-          labelVi: 'Phương án B (Rủi ro cao): Im lặng chờ chuyến trực tiếp 27/06 để khỏi trả thêm phụ phí.',
+          id: 'opt_b',
+          labelVi: 'Giữ nguyên lịch chờ tàu 27/06 để khỏi mất phụ phí $600 và báo khách sau khi tàu rời bến.',
           branchTag: 'WAIT_DIRECT',
           quality: 'NEGATIVE',
           consequenceVi: 'B/L trễ 3 ngày so với Latest Shipment Date → BỘ CHỨNG TỪ BẤT HỢP LỆ L/C, ngân hàng từ chối thanh toán, thiệt hại >$1,200 + mất uy tín!',
@@ -171,7 +139,22 @@ export const BLANK_SAILING_SCENARIO: SimulationScenario = {
           lcCompliance: 'VIOLATED',
           customerSatisfactionDelta: -42,
           riskLevel: 'CRITICAL',
-          score: 15,
+          score: 20,
+        },
+        {
+          id: 'opt_c',
+          labelVi: 'Tự ý chi $600 đổi sang Feeder sớm để kịp L/C nhưng không xin xác nhận khách trước.',
+          branchTag: 'SWITCH_CARRIER',
+          quality: 'ACCEPTABLE',
+          consequenceVi: 'Kịp tiến độ L/C nhưng vi phạm quy trình thương mại: khách có thể từ chối thanh toán khoản $600 phát sinh không có phê duyệt bằng văn bản.',
+          costDeltaUsd: 600,
+          etdDeltaDays: 1,
+          etaDeltaDays: 2,
+          transshipmentAdded: 'Via Singapore (Unapproved)',
+          lcCompliance: 'PASS',
+          customerSatisfactionDelta: -18,
+          riskLevel: 'MEDIUM',
+          score: 55,
         },
       ],
     },
@@ -195,6 +178,7 @@ function makeSimpleCaseScenario(params: {
   baseEta: string;
   deadlines: string;
   lessonSlug: string;
+  worldScene?: SimulationScenario['worldScene'];
   lanes: Array<{ id: string; label: string; department: string; color: string }>;
   stepTitles: [string, string, string, string, string];
   incidentTitle: string;
@@ -212,6 +196,9 @@ function makeSimpleCaseScenario(params: {
     id: params.id,
     code: params.code,
     type: 'CASE',
+    worldScene: params.worldScene,
+    initialRiskLevel: 'HIGH',
+    initialLcCompliance: 'AT_RISK',
     titleVi: params.titleVi,
     subtitleVi: params.subtitleVi,
     telemetry: {
@@ -234,16 +221,16 @@ function makeSimpleCaseScenario(params: {
     nodes: [
       { id: `${params.id}_1`, stepNumber: 1, laneId: lIds[0], ...nodePos(0, 0), titleVi: params.stepTitles[0], department: params.lanes[0].department, responsibleParty: params.lanes[0].label, primaryFlow: 'INFORMATION', inputs: ['Bối cảnh ban đầu'], requiredActions: ['Thu thập dữ liệu'], outputs: ['Dữ liệu đầu vào'], documents: ['Case Brief'], nextStepSummary: 'Phân tích sự cố.', potentialRisks: ['Thiếu thông tin cốt lõi'], commonMistakes: ['Quyết định vội vàng'], relatedLessonSlug: params.lessonSlug, shipmentStatusText: params.stepTitles[0], costImpactUsd: 0, durationHint: 'Bước 1' },
       { id: `${params.id}_2`, stepNumber: 2, laneId: lIds[1 % lIds.length], ...nodePos(1 % lIds.length, 1), titleVi: params.stepTitles[1], department: params.lanes[1 % lIds.length].department, responsibleParty: params.lanes[1 % lIds.length].label, primaryFlow: 'INFORMATION', inputs: ['Hồ sơ sự cố'], requiredActions: ['Nhận diện điểm nghẽn'], outputs: ['Incident Alert'], documents: ['Evidence Log'], nextStepSummary: 'Ra quyết định xử lý.', potentialRisks: ['Ảnh hưởng chi phí & tuân thủ'], commonMistakes: ['Bỏ qua quy định gốc'], relatedLessonSlug: params.lessonSlug, shipmentStatusText: params.stepTitles[1], costImpactUsd: 0, durationHint: 'Sự cố' },
-      { id: `${params.id}_good`, stepNumber: 3, laneId: lIds[2 % lIds.length], ...nodePos(2 % lIds.length, 2), titleVi: `Tối ưu: ${params.stepTitles[2]}`, department: params.lanes[2 % lIds.length].department, responsibleParty: params.lanes[2 % lIds.length].label, primaryFlow: 'PHYSICAL', inputs: ['Quyết định tối ưu'], requiredActions: [params.optGoodLabel.slice(0, 80)], outputs: ['Khắc phục triệt để'], documents: ['Corrective Action Plan'], nextStepSummary: 'Kiểm soát & đóng sự cố.', potentialRisks: ['Cần phối hợp chặt'], commonMistakes: ['Quên lưu bằng chứng'], relatedLessonSlug: params.lessonSlug, shipmentStatusText: 'Đang khắc phục đúng quy trình', costImpactUsd: params.optGoodCost, durationHint: 'Khắc phục', isPhysicalMarker: true, branchTag: 'GOOD' },
-      { id: `${params.id}_bad`, stepNumber: 3, laneId: lIds[2 % lIds.length], ...nodePos(2 % lIds.length, 2), titleVi: `Rủi ro: ${params.stepTitles[3]}`, department: params.lanes[2 % lIds.length].department, responsibleParty: params.lanes[2 % lIds.length].label, primaryFlow: 'FINANCIAL', inputs: ['Quyết định sai lầm'], requiredActions: [params.optBadLabel.slice(0, 80)], outputs: ['Tổn thất phát sinh'], documents: ['Penalty Notice'], nextStepSummary: 'Hệ quả tiêu cực.', potentialRisks: ['Thiệt hại chi phí & uy tín'], commonMistakes: ['Chậm xử lý'], relatedLessonSlug: params.lessonSlug, shipmentStatusText: 'Phát sinh tổn thất nghiêm trọng', costImpactUsd: params.optBadCost, durationHint: 'Trễ hạn', branchTag: 'BAD' },
+      { id: `${params.id}_good`, stepNumber: 3, laneId: lIds[2 % lIds.length], ...nodePos(2 % lIds.length, 2), titleVi: `Nhánh xử lý: ${params.stepTitles[2]}`, department: params.lanes[2 % lIds.length].department, responsibleParty: params.lanes[2 % lIds.length].label, primaryFlow: 'PHYSICAL', inputs: ['Phương án xử lý chủ động'], requiredActions: [params.optGoodLabel.slice(0, 80)], outputs: ['Khắc phục triệt để'], documents: ['Corrective Action Plan'], nextStepSummary: 'Kiểm soát & đóng sự cố.', potentialRisks: ['Cần phối hợp chặt'], commonMistakes: ['Quên lưu bằng chứng'], relatedLessonSlug: params.lessonSlug, shipmentStatusText: 'Đang triển khai phương án xử lý', costImpactUsd: params.optGoodCost, durationHint: 'Khắc phục', isPhysicalMarker: true, branchTag: 'GOOD' },
+      { id: `${params.id}_bad`, stepNumber: 3, laneId: lIds[2 % lIds.length], ...nodePos(2 % lIds.length, 2), titleVi: `Nhánh xử lý: ${params.stepTitles[3]}`, department: params.lanes[2 % lIds.length].department, responsibleParty: params.lanes[2 % lIds.length].label, primaryFlow: 'FINANCIAL', inputs: ['Phương án thụ động'], requiredActions: [params.optBadLabel.slice(0, 80)], outputs: ['Tổn thất phát sinh'], documents: ['Penalty Notice'], nextStepSummary: 'Theo dõi hệ quả.', potentialRisks: ['Thiệt hại chi phí & uy tín'], commonMistakes: ['Chậm xử lý'], relatedLessonSlug: params.lessonSlug, shipmentStatusText: 'Đang theo dõi tác động tới chi phí & tiến độ', costImpactUsd: params.optBadCost, durationHint: 'Trễ hạn', branchTag: 'BAD' },
       { id: `${params.id}_5`, stepNumber: 4, laneId: lIds[lIds.length - 1], ...nodePos(lIds.length - 1, 3), titleVi: params.stepTitles[4], department: params.lanes[lIds.length - 1].department, responsibleParty: params.lanes[lIds.length - 1].label, primaryFlow: 'FINANCIAL', inputs: ['Kết quả xử lý'], requiredActions: ['Đánh giá bài học kinh nghiệm'], outputs: ['Case Post-Mortem'], documents: ['Lessons Learned'], nextStepSummary: 'Hoàn tất tình huống.', potentialRisks: ['Tái diễn sự cố'], commonMistakes: ['Không cập nhật SOP'], relatedLessonSlug: params.lessonSlug, shipmentStatusText: 'Tổng kết & Đánh giá Rubric', costImpactUsd: 0, durationHint: 'Đóng case' },
     ],
     edges: [
       edge(`${params.id}_e1`, `${params.id}_1`, `${params.id}_2`, 'INFORMATION', 'Hồ sơ'),
-      edge(`${params.id}_eg1`, `${params.id}_2`, `${params.id}_good`, 'PHYSICAL', 'Tối ưu', 'GOOD'),
-      edge(`${params.id}_eg2`, `${params.id}_good`, `${params.id}_5`, 'FINANCIAL', 'An toàn', 'GOOD'),
-      edge(`${params.id}_eb1`, `${params.id}_2`, `${params.id}_bad`, 'FINANCIAL', 'Rủi ro cao', 'BAD'),
-      edge(`${params.id}_eb2`, `${params.id}_bad`, `${params.id}_5`, 'FINANCIAL', 'Phạt / Lỗ', 'BAD'),
+      edge(`${params.id}_eg1`, `${params.id}_2`, `${params.id}_good`, 'PHYSICAL', 'Nhánh A', 'GOOD'),
+      edge(`${params.id}_eg2`, `${params.id}_good`, `${params.id}_5`, 'FINANCIAL', 'Đóng case', 'GOOD'),
+      edge(`${params.id}_eb1`, `${params.id}_2`, `${params.id}_bad`, 'FINANCIAL', 'Nhánh B', 'BAD'),
+      edge(`${params.id}_eb2`, `${params.id}_bad`, `${params.id}_5`, 'FINANCIAL', 'Đóng case', 'BAD'),
     ],
     incidents: [
       {
@@ -270,6 +257,7 @@ export const CASE_SCENARIOS: SimulationScenario[] = [
   makeSimpleCaseScenario({
     id: 'ff-incomplete-rfq-demdet',
     code: 'CASE-FF-02',
+    worldScene: 'OCEAN_EXPORT',
     titleVi: 'Xử lý RFQ Thiếu thông tin & Khiếu nại Phí DEM/DET',
     subtitleVi: 'Thu thập chuẩn 5W1H và giải thích minh bạch miễn phí lưu bãi/lưu cont.',
     shipmentId: 'LM-CASE-DEM-02',
@@ -301,6 +289,7 @@ export const CASE_SCENARIOS: SimulationScenario[] = [
   makeSimpleCaseScenario({
     id: 'ie-invoice-pl-discrepancy',
     code: 'CASE-IE-01',
+    worldScene: 'OCEAN_EXPORT',
     titleVi: 'Đồng bộ Sai lệch CI vs Packing List & Consignee L/C',
     subtitleVi: 'Kiểm tra chéo 3 đồng nhất trước khi nộp Hải quan & Ngân hàng L/C.',
     shipmentId: 'LM-CASE-DOC-03',
@@ -332,6 +321,7 @@ export const CASE_SCENARIOS: SimulationScenario[] = [
   makeSimpleCaseScenario({
     id: 'ie-wrong-hs-co-rejection',
     code: 'CASE-IE-02',
+    worldScene: 'CUSTOMS',
     titleVi: 'Xử lý Khác biệt Mã HS giữa C/O Form VK & Tờ khai NK',
     subtitleVi: 'Áp dụng đúng 6 quy tắc GRI của WCO & bảo toàn tuân thủ kiểm tra sau thông quan.',
     shipmentId: 'LM-CASE-CUS-04',
@@ -363,6 +353,7 @@ export const CASE_SCENARIOS: SimulationScenario[] = [
   makeSimpleCaseScenario({
     id: 'wh-inventory-variance-fefo',
     code: 'CASE-WH-01',
+    worldScene: 'WAREHOUSE',
     titleVi: 'Giải cứu 120 thùng Sữa hạt Sắp hết hạn & Lệch Bin WMS',
     subtitleVi: 'Truy vết nguyên nhân gốc RF Scan, chuyển Bin & ưu tiên xuất FEFO.',
     shipmentId: 'LM-CASE-WH-05',
@@ -394,6 +385,7 @@ export const CASE_SCENARIOS: SimulationScenario[] = [
   makeSimpleCaseScenario({
     id: 'tr-late-delivery-capacity',
     code: 'CASE-TR-01',
+    worldScene: 'TMS_FLEET',
     titleVi: 'Xe tải 10T Hỏng giữa Tuyến trước Slot Siêu thị 6 Giờ',
     subtitleVi: 'Kích hoạt chuyển tải (Transload) Spot Market cứu OTIF & tránh phạt $300.',
     shipmentId: 'LM-CASE-TR-06',
@@ -425,6 +417,7 @@ export const CASE_SCENARIOS: SimulationScenario[] = [
   makeSimpleCaseScenario({
     id: 'sc-demand-spike-shortage',
     code: 'CASE-SC-01',
+    worldScene: 'SCM_NETWORK',
     titleVi: 'Chiến lược Split Shipment & Dual Sourcing khi Nhu cầu +60%',
     subtitleVi: 'So sánh TCO: $16,000 cước Air khẩn vs $450,000 thiệt hại Line-down.',
     shipmentId: 'LM-CASE-SC-07',

@@ -7,20 +7,24 @@ export function CompetencyRadarChart({
 }: {
   data: Array<{ label: string; score: number }>;
 }) {
-  const size = 280;
-  const cx = size / 2;
-  const cy = size / 2;
-  const r = 92;
+  const w = 380;
+  const h = 300;
+  const cx = w / 2;
+  const cy = h / 2;
+  const r = 82;
   const count = Math.max(3, data.length);
 
   const getPt = (idx: number, val: number) => {
     const angle = (Math.PI * 2 * idx) / count - Math.PI / 2;
     const dist = (Math.max(5, Math.min(100, val)) / 100) * r;
+    const cos = Math.cos(angle);
+    const sin = Math.sin(angle);
     return {
-      x: cx + Math.cos(angle) * dist,
-      y: cy + Math.sin(angle) * dist,
-      lx: cx + Math.cos(angle) * (r + 24),
-      ly: cy + Math.sin(angle) * (r + 24),
+      x: cx + cos * dist,
+      y: cy + sin * dist,
+      lx: cx + cos * (r + 18),
+      ly: cy + sin * (r + 18),
+      cos,
     };
   };
 
@@ -33,7 +37,7 @@ export function CompetencyRadarChart({
 
   return (
     <div className="w-full flex justify-center">
-      <svg viewBox={`0 0 ${size} ${size}`} className="w-full max-w-[300px] h-auto">
+      <svg viewBox={`0 0 ${w} ${h}`} className="w-full max-w-[380px] h-auto">
         {[25, 50, 75, 100].map((lvl) => (
           <polygon
             key={lvl}
@@ -72,15 +76,16 @@ export function CompetencyRadarChart({
         />
         {data.map((d, i) => {
           const p = getPt(i, d.score);
+          const anchor = p.cos > 0.25 ? 'start' : p.cos < -0.25 ? 'end' : 'middle';
           return (
             <g key={d.label}>
               <circle cx={p.x} cy={p.y} r={4} fill="#0d9488" />
               <text
                 x={p.lx}
                 y={p.ly}
-                textAnchor="middle"
+                textAnchor={anchor}
                 dominantBaseline="middle"
-                className="fill-slate-600 dark:fill-slate-300 text-[9px] font-semibold"
+                className="fill-slate-600 dark:fill-slate-300 text-[9.5px] font-semibold"
               >
                 {d.label} ({d.score}%)
               </text>

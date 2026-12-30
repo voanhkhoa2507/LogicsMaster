@@ -1,5 +1,27 @@
 export type FlowType = 'PHYSICAL' | 'INFORMATION' | 'FINANCIAL';
 
+export type WorldSceneType =
+  | 'OCEAN_EXPORT'
+  | 'AIR_CARGO'
+  | 'CUSTOMS'
+  | 'WAREHOUSE'
+  | 'TMS_FLEET'
+  | 'SCM_NETWORK'
+  | 'ENTERPRISE_3PL';
+
+export type StationIconKind =
+  | 'factory'
+  | 'truck'
+  | 'weighbridge'
+  | 'customs'
+  | 'port_crane'
+  | 'vessel'
+  | 'airport'
+  | 'warehouse_wms'
+  | 'bank'
+  | 'consignee'
+  | 'office';
+
 export interface ProcessLane {
   id: string;
   label: string;
@@ -30,6 +52,9 @@ export interface ProcessNodeDef {
   durationHint: string;
   isPhysicalMarker?: boolean;
   branchTag?: string; // undefined = shared trunk; string = only active when branch matches
+  stationKind?: StationIconKind;
+  realWorldExplainVi?: string;
+  linkedSection?: string;
   x: number;
   y: number;
 }
@@ -132,6 +157,9 @@ export interface SimulationScenario {
   fieldHelps?: Record<string, FieldHelpGuide>;
   workedExample?: WorkedExampleScenario;
   initialTimeline?: TimelineEventSeed[];
+  worldScene?: WorldSceneType;
+  initialRiskLevel?: RiskLevel;
+  initialLcCompliance?: 'PASS' | 'AT_RISK' | 'VIOLATED';
 }
 
 export interface EventLogEntry {
